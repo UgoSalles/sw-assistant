@@ -1,0 +1,20 @@
+# Règles du projet
+
+- Répondre et écrire l'interface en français, simplement. Lire `SPEC.md` avant de changer un comportement, et le tenir à jour.
+- Ce dépôt est public : jamais d'export de compte, de capture personnelle ni de clé. Les tests utilisent un compte inventé (`tests/fixture.ts`).
+- Ne jamais inventer une équipe, un chrono, un taux ou un effet de compétence. Toute recommandation porte une source, une date et une confiance : mesuré, guide ou estimé.
+- Lecture seule : aucune action dans le jeu.
+- Ne pas aspirer SWLens (accord écrit exigé), SWGT (robots.txt) ni SW-TT (extraction abusive interdite).
+- Aucun service payant ni fonction ajoutée sans l'accord d'ugo.
+- Dexie : ajouter une version au schéma, ne jamais effacer `snapshots`, `settings` ni les futurs verrous.
+
+## Où est quoi
+
+- `src/import` : lecture et allègement de l'export (`trim.mjs` est aussi compilé dans le plugin), différences.
+- `src/gamedata` : monstres, sets, codes de statistiques. `src/engine` : calculs purs. `src/storage` : base locale et GitHub. `src/ui` : écrans.
+- `mac/plugin` : source du plugin. `mac/sw-assistant-sync.js` est généré par `npm run build:plugin`, à valider avec sa source.
+- `mac/*.command` : doivent marcher avec le bash 3.2 de macOS.
+
+## Vérifier
+
+`npx tsc --noEmit`, `npm test`, `npm run build`.

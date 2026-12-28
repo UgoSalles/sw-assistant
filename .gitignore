@@ -1,0 +1,11 @@
+node_modules
+dist
+dev-dist
+*.tsbuildinfo
+.DS_Store
+# Jamais d'export de compte ici : le dépôt est public.
+*-[0-9]*.json
+account*.json
+combats*.json
+/exports
+*.pem

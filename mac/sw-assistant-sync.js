@@ -1,0 +1,210 @@
+"use strict";
+var __create = Object.create;
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+// mac/plugin/index.mjs
+var index_exports = {};
+__export(index_exports, {
+  battleEntry: () => battleEntry,
+  default: () => index_default
+});
+module.exports = __toCommonJS(index_exports);
+var import_node_child_process = require("node:child_process");
+var import_promises = require("node:fs/promises");
+var import_node_os = __toESM(require("node:os"), 1);
+var import_node_path = __toESM(require("node:path"), 1);
+
+// src/import/trim.mjs
+var FORMAT = 1;
+var list = (v) => Array.isArray(v) ? v : v && typeof v === "object" ? Object.values(v) : [];
+var trimRune = (r, unitId) => ({
+  id: r.rune_id,
+  unit: unitId,
+  slot: r.slot_no,
+  set: r.set_id,
+  grade: r.class,
+  quality: r.rank,
+  level: r.upgrade_curr,
+  main: r.pri_eff,
+  innate: r.prefix_eff && r.prefix_eff[0] ? r.prefix_eff : null,
+  // [statistique, valeur, gemme posée (0/1), meule]
+  subs: list(r.sec_eff)
+});
+var trimArtifact = (a, unitId) => ({
+  id: a.rid,
+  unit: unitId,
+  type: a.type,
+  attribute: a.attribute,
+  style: a.unit_style,
+  quality: a.natural_rank,
+  level: a.level,
+  main: a.pri_effect,
+  subs: list(a.sec_effects)
+});
+var pairs = (v, idKey) => list(v).filter((x) => x && x[idKey] && x.occupied_id).map((x) => ({ id: x[idKey], unit: x.occupied_id }));
+function trimExport(raw, exportedAt) {
+  if (!raw || typeof raw !== "object" || !raw.unit_list || !raw.runes) {
+    throw new Error("Ce fichier n'est pas un export de compte SWEX : monstres ou runes absents.");
+  }
+  const units = list(raw.unit_list);
+  const storage = list(raw.building_list).find((b) => b.building_master_id === 25);
+  const runes = /* @__PURE__ */ new Map();
+  const artifacts = /* @__PURE__ */ new Map();
+  for (const r of list(raw.runes)) runes.set(r.rune_id, trimRune(r, null));
+  for (const a of list(raw.artifacts)) artifacts.set(a.rid, trimArtifact(a, null));
+  for (const u of units) {
+    for (const r of list(u.runes)) runes.set(r.rune_id, trimRune(r, u.unit_id));
+    for (const a of list(u.artifacts)) artifacts.set(a.rid, trimArtifact(a, u.unit_id));
+  }
+  return {
+    format: FORMAT,
+    exportedAt,
+    units: units.map((u) => ({
+      id: u.unit_id,
+      master: u.unit_master_id,
+      stars: u.class,
+      level: u.unit_level,
+      stored: Boolean(storage && u.building_id === storage.building_id),
+      base: {
+        hp: u.con * 15,
+        atk: u.atk,
+        def: u.def,
+        spd: u.spd,
+        cr: u.critical_rate,
+        cd: u.critical_damage,
+        res: u.resist,
+        acc: u.accuracy
+      },
+      skills: list(u.skills).map((s) => [s[0], s[1]])
+    })),
+    runes: [...runes.values()],
+    artifacts: [...artifacts.values()],
+    worldArena: {
+      runes: pairs(raw.world_arena_rune_equip_list, "rune_id"),
+      artifacts: pairs(raw.world_arena_artifact_equip_list, "artifact_id")
+    },
+    // Noms des rubriques seulement, jamais leur contenu : sert à repérer présélections et reliques.
+    sections: Object.keys(raw).sort()
+  };
+}
+
+// mac/plugin/index.mjs
+var NAME = "SWAssistant";
+var DIR = process.env.SW_ASSISTANT_DIR || import_node_path.default.join(import_node_os.default.homedir(), "Library", "Application Support", "sw-assistant");
+var BATTLES = /* @__PURE__ */ new Set(["BattleDungeonResult", "BattleDungeonResult_V2", "BattleDimensionHoleDungeonResult", "BattleRiftDungeonResult"]);
+var SEND_DELAY = Number(process.env.SW_ASSISTANT_DELAY || 6e4);
+var values = (v) => Array.isArray(v) ? v : v && typeof v === "object" ? Object.values(v) : [];
+var readToken = () => new Promise((resolve, reject) => {
+  (0, import_node_child_process.execFile)(
+    "security",
+    ["find-generic-password", "-s", "sw-assistant", "-w"],
+    (error, out) => error || !out.trim() ? reject(new Error("Cl\xE9 GitHub absente du Trousseau : lance \xAB Installer.command \xBB.")) : resolve(out.trim())
+  );
+});
+var writeAtomic = async (name, text) => {
+  await (0, import_promises.mkdir)(DIR, { recursive: true });
+  const target = import_node_path.default.join(DIR, name);
+  await (0, import_promises.writeFile)(`${target}.tmp`, text, { mode: 384 });
+  await (0, import_promises.rename)(`${target}.tmp`, target);
+};
+async function upload(repo, file, text) {
+  const url = `https://api.github.com/repos/${repo}/contents/${file}`;
+  const headers = { Authorization: `Bearer ${await readToken()}`, Accept: "application/vnd.github.object+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "sw-assistant" };
+  const current = await fetch(url, { headers, cache: "no-store" });
+  if (!current.ok && current.status !== 404) throw new Error(`GitHub a r\xE9pondu ${current.status} \xE0 la lecture.`);
+  const sha = current.ok ? (await current.json()).sha : void 0;
+  const body = JSON.stringify({ message: `Mise \xE0 jour de ${file}`, content: Buffer.from(text).toString("base64"), sha });
+  const res = await fetch(url, { method: "PUT", headers, body });
+  if (!res.ok) throw new Error(`GitHub a r\xE9pondu ${res.status} \xE0 l'envoi.`);
+}
+var battleEntry = (req, resp) => ({
+  at: (/* @__PURE__ */ new Date()).toISOString(),
+  command: req.command,
+  dungeon: req.dungeon_id ?? resp.dungeon_id ?? null,
+  stage: req.stage_id ?? resp.difficulty ?? req.difficulty ?? null,
+  win: resp.win_lose === 1,
+  ms: req.clear_time ?? null,
+  team: values(resp.unit_list).map((u) => u.unit_master_id)
+});
+var index_default = {
+  defaultConfig: { enabled: true, sendToGithub: true, repo: "UgoSalles/sw-data" },
+  defaultConfigDetails: { sendToGithub: { label: "Envoyer au d\xE9p\xF4t GitHub priv\xE9" }, repo: { label: "D\xE9p\xF4t priv\xE9 (compte/nom)" } },
+  pluginName: NAME,
+  pluginDescription: "Pr\xE9pare l'export pour l'assistant Summoners War.",
+  init(proxy, config) {
+    const settings = () => config.Config.Plugins[NAME];
+    const log = (type, message) => proxy.log({ type, source: "plugin", name: NAME, message });
+    let queue = Promise.resolve();
+    let timer = null;
+    const enqueue = (job) => {
+      queue = queue.then(job).catch((error) => log("error", error.message));
+    };
+    const saveProfile = (resp) => {
+      if (!settings().enabled) return;
+      if (!resp.building_list) return log("error", "Export incomplet envoy\xE9 par le jeu : relance le jeu pour r\xE9essayer.");
+      enqueue(async () => {
+        const text = JSON.stringify(trimExport(resp, (/* @__PURE__ */ new Date()).toISOString()));
+        await writeAtomic("account.json", text);
+        let status = "local";
+        try {
+          if (settings().sendToGithub) {
+            await upload(settings().repo, "account.json", text);
+            status = "envoye";
+          }
+        } catch (error) {
+          status = `erreur : ${error.message}`;
+          log("error", error.message);
+        }
+        await writeAtomic("status", `${status}
+`);
+        log(status.startsWith("erreur") ? "warning" : "success", status === "envoye" ? "Export envoy\xE9 \xE0 l'assistant." : "Export enregistr\xE9 sur ce Mac.");
+      });
+    };
+    proxy.on("HubUserLogin", (_req, resp) => saveProfile(resp));
+    proxy.on("GuestLogin", (_req, resp) => saveProfile(resp));
+    proxy.on("apiCommand", (req, resp) => {
+      if (!settings().enabled || !BATTLES.has(req.command)) return;
+      const line = `${JSON.stringify(battleEntry(req, resp))}
+`;
+      enqueue(async () => {
+        await (0, import_promises.mkdir)(DIR, { recursive: true });
+        await (0, import_promises.appendFile)(import_node_path.default.join(DIR, "combats.jsonl"), line, { mode: 384 });
+      });
+      if (!settings().sendToGithub || timer) return;
+      timer = setTimeout(() => {
+        timer = null;
+        enqueue(async () => upload(settings().repo, "combats.jsonl", await (0, import_promises.readFile)(import_node_path.default.join(DIR, "combats.jsonl"), "utf8")));
+      }, SEND_DELAY);
+    });
+  }
+};
+// Annotate the CommonJS export names for ESM import in node:
+0 && (module.exports = {
+  battleEntry
+});
+module.exports = module.exports.default;
