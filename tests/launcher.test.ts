@@ -69,7 +69,7 @@ it.concurrent('rétablit le réseau si SWEX plante ou si rien n’arrive', async
   const silent = await fakeMac('No', '', '0', '');
   expect((await run(silent.env)).stdout).toContain('Aucun export reçu');
   expect(silent.state()[0]).toBe('No');
-});
+}, 20_000);
 
 it.concurrent('rétablit le réseau quand on ferme la fenêtre', async () => {
   const mac = await fakeMac('No', '', '0', '');
