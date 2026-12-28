@@ -25,8 +25,15 @@
 ## À vérifier sur le Mac
 
 - [ ] Le lanceur n'a tourné que sur une simulation : `networksetup` peut demander un mot de passe.
-- [ ] Le nom de l'application du jeu pour l'ouvrir seul.
+- [x] Le jeu s'ouvre par son identifiant `com.com2us.smon.normal.freefull.apple.kr.ios.universal` (relevé sur le Mac, ouverture par le lanceur pas encore essayée).
+- [ ] Le certificat approuvé pour SSL seulement suffit au jeu (l'aide de SWEX dit « tout approuver »).
 - [ ] Essayer un réglage de proxy automatique (PAC) limité aux serveurs du jeu, qui éviterait de changer le réseau.
+
+## SWEX 1.1.0 sur macOS
+
+- Non validé par Apple : à autoriser une fois dans Confidentialité et sécurité. Comparer d'abord l'empreinte SHA-256 du `.dmg` à celle de la page officielle.
+- « Start Proxy » crée le certificat, « Get Cert » le copie dans `~/Desktop/Summoners War Exporter Files/cert/ca.pem` (nom : NodeMITMProxyCA, valable un an).
+- D'après son code, SWEX ne déchiffre que les serveurs `lb.qpyou.cn` ; les autres connexions HTTPS passent sans être lues.
 
 ## Étapes suivantes
 
