@@ -91,7 +91,7 @@ networksetup -setsecurewebproxy "$service" 127.0.0.1 "$PORT" || exit 1
 networksetup -setsecurewebproxystate "$service" on || exit 1
 
 say "Connecte-toi au jeu. S'il était déjà ouvert, ferme-le et relance-le."
-open -a "Summoners War" 2>/dev/null || say "Je n'ai pas pu ouvrir le jeu : lance-le toi-même."
+open -b com.com2us.smon.normal.freefull.apple.kr.ios.universal 2>/dev/null || open -a SummonersWar 2>/dev/null || say "Je n'ai pas pu ouvrir le jeu : lance-le toi-même."
 
 elapsed=0
 until [ "$DIR/status" -nt "$marker" ]; do
