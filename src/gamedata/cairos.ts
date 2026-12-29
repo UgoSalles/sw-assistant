@@ -36,9 +36,10 @@ const NECRO: Team = {
     { name: 'Shamann', element: 'Light', master: 11534, goal: 'damage', sets: [FATAL], bonusSpd: 41, needs: [crit(85, 'prévois aussi environ +10 000 PV')], second: true },
   ],
 };
+/** Numéros des dernières équipes jouées : ordre des donjons vérifié à l'écran par JASWA (docs/DECK-PRESETS.md, octobre 2026). 1 et 2 : les deux étages Abysses. */
 export const CAIROS: Content[] = [
   {
-    id: 'giants', name: 'Géants', icon: 'giant_water', group: 'Donjon de Cairos', size: 5,
+    id: 'giants', played: [[3, 1902], [3, 1901]], name: 'Géants', icon: 'giant_water', group: 'Donjon de Cairos', size: 5,
     tips: [{ text: 'Équipe sûre : donne de la précision à Loren et Veromos. Fatal marche aussi à la place de Rage.', source: starters('summoners-war-giants-dragons-team') }],
     teams: [
       GIANTS_SAFE,
@@ -56,7 +57,7 @@ export const CAIROS: Content[] = [
     ],
   },
   {
-    id: 'dragons', name: 'Dragons', icon: 'dragon_fire', group: 'Donjon de Cairos', size: 5,
+    id: 'dragons', played: [[3, 2002], [3, 2001]], name: 'Dragons', icon: 'dragon_fire', group: 'Donjon de Cairos', size: 5,
     tips: [{ text: 'Équipe sûre : Loren et Spectra jouent d’abord. Monte les compétences de Loren, elle retire les bonus du boss.', source: starters('summoners-war-giants-dragons-team') }],
     teams: [
       {
@@ -103,14 +104,14 @@ export const CAIROS: Content[] = [
     ],
   },
   {
-    id: 'necropolis', name: 'Nécropole', icon: 'lich_wind', group: 'Donjon de Cairos', size: 5,
+    id: 'necropolis', played: [[3, 2102], [3, 2101]], name: 'Nécropole', icon: 'lich_wind', group: 'Donjon de Cairos', size: 5,
     teams: [
       NECRO,
       swap(NECRO, 'Abigail', { name: 'Scarlett', element: 'Fire', master: 22912, goal: 'speed', sets: [VIOLENT], needs: [need('acc', 45, 'elle ouvre et doit poser ses effets')] }, 'Scarlett à la place d’Abigail', 'Un peu moins régulière, d’après le guide.'),
     ],
   },
   {
-    id: 'punisher', name: 'Crypte du punisseur', icon: 'ancient_punisher', group: 'Donjon de Cairos', size: 5,
+    id: 'punisher', played: [[3, 2402], [3, 2401]], name: 'Crypte du punisseur', icon: 'ancient_punisher', group: 'Donjon de Cairos', size: 5,
     tips: [
       { text: 'N’emmène jamais Loren, Spectra ni Veromos : baisser la barre du boss lui donne un tour.', source: starters('summoners-war-punishers-crypt-guide', '2026-12-24') },
       { text: 'Précision utile : 34 % pour les vagues, 39 % pour le boss du milieu, 24 % pour le dernier.', source: starters('summoners-war-punishers-crypt-guide', '2026-12-24') },
@@ -160,7 +161,7 @@ export const CAIROS: Content[] = [
     ],
   },
   {
-    id: 'spiritual', name: 'Royaume spirituel', icon: 'spiritual_realm', group: 'Donjon de Cairos', size: 5, missing: 'Aucun temps ni taux de réussite publié pour ces équipes.',
+    id: 'spiritual', played: [[3, 2202], [3, 2201]], name: 'Royaume spirituel', icon: 'spiritual_realm', group: 'Donjon de Cairos', size: 5, missing: 'Aucun temps ni taux de réussite publié pour ces équipes.',
     teams: [
       {
         id: 'spiritual-farm', title: 'Équipe accessible', note: 'Naomi ou Jean peuvent remplacer Xiong Fei.', source: mobi('summoners-war-sr12-team', '2026-09-28'),
@@ -185,7 +186,7 @@ export const CAIROS: Content[] = [
     ],
   },
   {
-    id: 'steel', name: 'Forteresse d’acier', icon: 'ancient_tormentor', group: 'Donjon de Cairos', size: 5, missing: 'Aucun temps ni taux de réussite publié pour ces équipes.',
+    id: 'steel', played: [[3, 2302], [3, 2301]], name: 'Forteresse d’acier', icon: 'ancient_tormentor', group: 'Donjon de Cairos', size: 5, missing: 'Aucun temps ni taux de réussite publié pour ces équipes.',
     teams: [
       {
         id: 'steel-farm', title: 'Équipe accessible', source: mobi('summoners-war-sf12-team', '2026-07-28'),

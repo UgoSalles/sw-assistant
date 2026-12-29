@@ -88,6 +88,7 @@ export interface Account {
   decks?: Deck[];
   recent?: Deck[];
   siege?: Deck[];
+  raidBest?: { raid: number; stage: number; ms: number; units: number[] }[];
   /** Monstres de la défense d'arène. */
   defense?: number[];
   /** Favoris du mode World Arena. */

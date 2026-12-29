@@ -14,13 +14,16 @@ export interface Option {
   chosen?: number[];
   missing: string[];
   growing: string[];
+  /** Il a déjà gagné avec cette équipe : temps gardé par le jeu. */
+  measured?: boolean;
   /** Verdict calculé avec ses runes, quand il est connu. */
   level?: Check['level'];
 }
 
 const PROOF = 0.95;
 /** 0 : réussite publiée et élevée. 1 : guide sans chiffre, ou équipe déjà jouée. 2 : simple estimation. */
-export const proof = ({ team, from }: Option) => {
+export const proof = ({ team, from, measured }: Option) => {
+  if (measured) return 0;
   if (from === 'built') return 2;
   return team.wins && team.wins[0] / team.wins[1] >= PROOF ? 0 : 1;
 };
@@ -118,6 +121,21 @@ export const options = (content: Content, account: Account, bestiary: Bestiary, 
       from: 'played', chosen: team.map((u) => u.id), missing: [], growing: team.filter((u) => growth(u, bestiary).length).map((u) => bestiary(u.master).name),
     });
   }
+  const mine = (id: string, title: string, note: string, unitIds: number[], extra: Partial<Option> = {}, over: Partial<Team> = {}) => {
+    const team = unitIds.flatMap((u) => units.get(u) ?? []);
+    // La même équipe n'est montrée qu'une fois.
+    const key = [...unitIds].sort().join();
+    if (team.length !== content.size || !teamMayEnter(content.entry, team.map((u) => bestiary(u.master))) || list.some((o) => o.chosen && [...o.chosen].sort().join() === key)) return;
+    list.push({
+      team: { ...freeTeam(`${content.id}-${id}`, title, note, own('Ton export', extra.measured ? 'mesuré' : 'estimé'), team, bestiary), ...over },
+      from: 'played', chosen: team.map((u) => u.id), missing: [], growing: extra.measured ? [] : team.filter((u) => growth(u, bestiary).length).map((u) => bestiary(u.master).name), ...extra,
+    });
+  };
+  for (const best of (account.raidBest ?? []).filter((b) => b.raid === content.best?.[0] && b.stage === content.best[1])) {
+    const seconds = best.ms / 1000;
+    mine('best', 'Ton équipe record', 'Le jeu garde ton meilleur temps, pas tes échecs.', best.units, { measured: true }, { seconds, time: `${seconds.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} s, ton meilleur temps` });
+  }
+  for (const deck of (account.decks ?? []).filter((d) => d.type === content.presets)) mine(`preset-${deck.sub}`, `Ta présélection n° ${deck.sub}`, 'L’export ne dit pas quels étages elle a gagnés.', deck.units);
   const team = buildTeam(content, account, bestiary, kits);
   if (team) {
     list.push({

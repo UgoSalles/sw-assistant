@@ -56,10 +56,14 @@ const TYRON_WOOCHI: Key[] = ['tyron', 'veromos', 'woochi', 'lavender', 'homuncul
 const ELADRIEL: Key[] = ['eladriel', 'aaliyah', 'bolverk', 'dongbaek', 'yeonhwa'];
 const reset = { text: 'Remis à zéro le 15 de chaque mois.', source: GUIDE };
 
+/** Type des présélections du Tribunal dans l'export (vérifié à l'écran par JASWA, octobre 2026). */
+const PRESETS = 6;
+/** Le Tribunal se gagne en contrôlant les ennemis. */
+const CONTROL = { Contrôle: 3.5, 'Barre ou VIT': 3, Soin: 2.5, 'Baisse de DEF': 2, Protection: 1.5 };
 /** Un étage de Hell : la première équipe est celle du guide, les autres ses variantes. Le premier monstre est le leader. */
 const floor = (n: number, boss: string, tip: string, ...teams: Key[][]): Content => ({
   id: `toa-hell-${n}`, name: `Hell ${n} : ${boss}`, icon: '', group, size: 5,
-  entryText: 'Pas d’ami ni de monstre en double.', rhythm: { ...reset, source: HELL },
+  entryText: 'Pas d’ami ni de monstre en double.', rhythm: { ...reset, source: HELL }, presets: PRESETS, wants: CONTROL,
   tips: [...(tip ? [{ text: tip, source: HELL }] : []), { text: 'Équipes valables jusqu’au 15 janvier 2027 : les boss changent ensuite.', source: HELL }],
   missing: 'Le guide donne les sets, mais ni vitesses ni taux de réussite.',
   teams: teams.map((keys, i) => ({ id: `hell-${n}-${i + 1}`, title: i ? `Variante avec ${keys.map((k) => T[k].name).find((name) => !teams[0]!.some((k) => T[k].name === name)) ?? T[keys[0]!].name}` : 'Équipe du guide', leader: 0, source: HELL, members: keys.map((k) => T[k]) })),
@@ -67,7 +71,7 @@ const floor = (n: number, boss: string, tip: string, ...teams: Key[][]): Content
 
 export const TOA: Content[] = [
   {
-    id: 'toa', name: 'Normal et difficile', icon: '', group, size: 5, entryText: 'En difficile : pas de monstre en double.', rhythm: reset,
+    id: 'toa', name: 'Normal et difficile', icon: '', group, size: 5, entryText: 'En difficile : pas de monstre en double.', rhythm: reset, presets: PRESETS, wants: CONTROL,
     tips: [
       { text: 'Joue à la main chaque étage de boss la première fois.', source: GUIDE },
       { text: 'Si un ennemi passe toujours, vise-le avec Loren.', source: GUIDE },

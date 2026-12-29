@@ -24,6 +24,7 @@ const Icon = ({ content, size }: { content: Content; size: number }) => (content
 /** Sur quoi repose la fiabilité, sans rien promettre. */
 const Trust = ({ option }: { option: Option }) => {
   const { team, from } = option;
+  if (option.measured) return <p className="notice"><b className="ok">Tu as déjà gagné avec cette équipe : {team.time}.</b> Garde-la. Ici, tu peux voir si de meilleures runes existent.</p>;
   if (proof(option) === 0) return <p className="notice"><b className="ok">Réussite publiée : {team.wins![0]} sur {team.wins![1]}.</b> C’est le résultat de l’auteur, avec ses runes. Fais 30 combats pour connaître le tien.</p>;
   if (from === 'guide') return <p className="notice warn">Réussite non chiffrée par la source{team.success ? ` (« ${team.success} »)` : ''} : essaie-la avant de la lancer en boucle.</p>;
   return <p className="notice warn">{team.note}</p>;
@@ -59,7 +60,7 @@ export const Pve = ({ account, bestiary }: { account: Account; bestiary: Bestiar
     const teams = todo.map(({ team }) => {
       const targets = teamTargets(team, account, bestiary, kits)!;
       const leader = team.leader === undefined ? null : targets[team.leader]!.unit;
-      return { targets, options: { locked, maxChanges: null, ...(team.ordered && { turnOrder: speedBonus(leader, kits) }) } };
+      return { targets, options: { locked, kept: new Set([...kept, ...(account.defense ?? [])]), maxChanges: null, ...(team.ordered && { turnOrder: speedBonus(leader, kits) }) } };
     });
     const w = new Worker(new URL('../worker/optimizer.worker.ts', import.meta.url), { type: 'module' });
     w.onmessage = ({ data }: MessageEvent<Answer>) => {
@@ -102,7 +103,7 @@ export const Pve = ({ account, bestiary }: { account: Account; bestiary: Bestiar
             {option.from === 'guide' && option.team.note && <>{option.team.note} </>}<SourceLine source={option.team.source} />
           </p>
           <Trust option={option} />
-          <TeamBuilder key={option.team.id} account={account} bestiary={bestiary} team={option.team} {...(option.chosen && { chosen: option.chosen })} allowed={(u) => mayEnter(content.entry, bestiary(u.master))} />
+          <TeamBuilder key={option.team.id} account={account} bestiary={bestiary} team={option.team} {...(option.chosen && { chosen: option.chosen })} deck={content.decks && content.size} allowed={(u) => mayEnter(content.entry, bestiary(u.master))} />
           {content.tips && <><h2>À savoir</h2><ul className="lines">{content.tips.map((t) => <li key={t.text}>{t.text} <SourceLine source={t.source} /></li>)}</ul></>}
           {list.length > 1 && (
             <details className="changes">

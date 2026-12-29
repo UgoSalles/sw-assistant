@@ -43,10 +43,12 @@ interface Props {
    * « defense » : la défense elle-même, elle choisit parmi tout. « arena » : World Arena, équipement à part.
    */
   mode?: 'shared' | 'defense' | 'arena';
+  /** Contenu à plusieurs équipes : nombre de monstres par équipe. */
+  deck?: number | undefined;
 }
 
 /** Une équipe à préparer : monstres, remplaçants, runes à échanger, statistiques avant et après. */
-export const TeamBuilder = ({ account, bestiary, team, allowed = () => true, chosen, mode = 'shared' }: Props) => {
+export const TeamBuilder = ({ account, bestiary, team, allowed = () => true, chosen, mode = 'shared', deck }: Props) => {
   const [kits, setKits] = useState<Kits | null>(null);
   const [error, setError] = useState('');
   const [effort, setEffort] = useState<'best' | 'few' | '2' | '1'>('few');
@@ -81,6 +83,7 @@ export const TeamBuilder = ({ account, bestiary, team, allowed = () => true, cho
   const reserved = useMemo(() => (mode === 'shared' ? reservedRunes(account) : []), [account, mode]);
   const complete = slots.every((s) => s.unit !== null);
 
+  const size = deck ?? team.members.length;
   const member = team.members[open]!;
   const slot = slots[open]!;
   const owned = chosen ? units.get(chosen[open]!) ?? null : findMember(member, account.units, bestiary);
@@ -100,7 +103,7 @@ export const TeamBuilder = ({ account, bestiary, team, allowed = () => true, cho
     const s = slots[i]!;
     return s.goal ?? kits?.goal(grown(units.get(s.unit ?? 0)?.master ?? 0, bestiary), team.members[i]!.goal) ?? team.members[i]!.goal;
   };
-  const setChoices = [...(member.sets ? [member.sets] : []), [], ...FOUR_SETS.map((id) => [id])];
+  const setChoices = [...(member.sets ? [member.sets] : []), [], ...FOUR_SETS.filter((id) => member.sets?.join() !== String(id)).map((id) => [id])];
 
   // Vitesse en donjon : totem au maximum (15 %) et bonus de vitesse du leader.
   const leader = team.leader === undefined ? null : units.get(slots[team.leader]!.unit ?? 0);
@@ -116,7 +119,6 @@ export const TeamBuilder = ({ account, bestiary, team, allowed = () => true, cho
     });
     // Un monstre verrouillé garde ses runes, même s'il fait partie de l'équipe.
     const locked = account.runes.filter((r) => r.unit !== null && lockedUnits.has(r.unit)).map((r) => r.id);
-    const free = targets.filter((t) => !lockedUnits.has(t.unit.id));
     const w = new Worker(new URL('../worker/optimizer.worker.ts', import.meta.url), { type: 'module' });
     worker.current = w;
     w.onmessage = ({ data }: MessageEvent<Answer>) => {
@@ -124,19 +126,14 @@ export const TeamBuilder = ({ account, bestiary, team, allowed = () => true, cho
       setBusy(false);
       if ('error' in data) return setError(`Le calcul a échoué : ${data.error}`);
       setCheck(data.check);
-      const found = new Map(free.map((t, i) => [t.unit.id, data.check.builds[i] ?? null]));
-      const done = targets.map((t) => {
-        if (found.has(t.unit.id)) return found.get(t.unit.id)!;
-        const { runes, artifacts } = worn(t.unit);
-        return { unit: t.unit.id, runes, changes: 0, stats: buildStats(t.unit.base, runes, artifacts), missing: [] };
-      });
+      const done = data.check.builds;
       setBuilds(done);
       // Gardé pour voir, à l'export suivant, ce qui a été posé.
       const wanted = done.flatMap((b) => (b ? [{ unit: b.unit, runes: b.runes.map((r) => r.id) }] : []));
       void setNote(planKey(mode, team.id), done.some((b) => b?.changes) ? { title: team.title, arena: mode === 'arena', wanted } satisfies SavedPlan : null);
     };
     w.onerror = () => { w.terminate(); setBusy(false); setError('Le calcul a échoué.'); };
-    w.postMessage({ runes: account.runes, teams: [{ targets: free, options: { locked: new Set(locked), maxChanges, ...(effort === 'few' && { spare: 0.02 }), ...(team.ordered && { turnOrder: turnBonus }) } }] } satisfies Job);
+    w.postMessage({ runes: account.runes, teams: [{ targets, options: { locked: new Set(locked), kept: lockedUnits, maxChanges, ...(effort === 'few' && { spare: 0.02 }), ...(team.ordered && { turnOrder: turnBonus }) } }] } satisfies Job);
   };
 
   const nameOf = (i: number) => bestiary(grown(units.get(slots[i]!.unit!)!.master, bestiary)).name;
@@ -169,8 +166,12 @@ export const TeamBuilder = ({ account, bestiary, team, allowed = () => true, cho
 
   return (
     <>
+      {Array.from({ length: Math.ceil(team.members.length / size) }, (_, d) => d * size).map((from) => (
+        <div key={from}>
+          {deck && <h3>Équipe {from / size + 1}</h3>}
       <ol className="lineup" aria-label={team.ordered ? 'Équipe, dans l’ordre de tour' : 'Équipe'}>
-        {team.members.map((m, i) => {
+        {team.members.slice(from, from + size).map((m, k) => {
+          const i = from + k;
           const unit = slots[i]!.unit === null ? null : units.get(slots[i]!.unit!)!;
           const monster = bestiary(unit ? grown(unit.master, bestiary) : m.master);
           return (
@@ -185,6 +186,8 @@ export const TeamBuilder = ({ account, bestiary, team, allowed = () => true, cho
           );
         })}
       </ol>
+        </div>
+      ))}
 
       <section className="member">
         <h3>{slot.unit === null ? `Qui à la place de ${member.name} ?` : nameOf(open)}</h3>
