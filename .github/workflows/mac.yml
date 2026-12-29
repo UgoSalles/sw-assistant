@@ -23,6 +23,8 @@ jobs:
       # Le lanceur avec le vrai bash et les vrais outils de macOS.
       - run: npx vitest run tests/launcher.test.ts
       - run: mkdir -p "$RUNNER_TEMP/appli" && mac/construire.sh "$RUNNER_TEMP/appli"
+      # Un SDK inutilisable ne doit pas empêcher la construction.
+      - run: mkdir -p "$RUNNER_TEMP/secours" "$RUNNER_TEMP/faux.sdk" && SDKROOT="$RUNNER_TEMP/faux.sdk" mac/construire.sh "$RUNNER_TEMP/secours"
       - run: bash tests/appli-mac.sh "$RUNNER_TEMP/appli/Assistant Summoners War.app" "$RUNNER_TEMP/ecran.png"
       - uses: actions/upload-artifact@v4
         if: always()

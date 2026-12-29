@@ -7,7 +7,15 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 app="$work/Assistant Summoners War.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$work/icone.iconset"
-xcrun swiftc -O -target "$(uname -m)-apple-macos12.0" "$here/app/main.swift" -o "$app/Contents/MacOS/assistant"
+compile() { xcrun swiftc -O -target "$(uname -m)-apple-macos12.0" "$here/app/main.swift" -o "$app/Contents/MacOS/assistant"; }
+# xcrun peut choisir un SDK plus récent que le compilateur : on essaie alors celui des outils installés.
+tools_sdk="/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk"
+if ! compile 2> "$work/erreurs"; then
+  if [ ! -d "$tools_sdk" ] || ! SDKROOT="$tools_sdk" compile; then
+    cat "$work/erreurs" >&2
+    exit 1
+  fi
+fi
 cp "$here/app/Info.plist" "$app/Contents/"
 cp "$here/app/maj.sh" "$here/sw-assistant-sync.js" "$app/Contents/Resources/"
 for size in 16 32 128 256 512; do
