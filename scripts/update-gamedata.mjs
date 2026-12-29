@@ -35,10 +35,12 @@ const skills = new Map((await all('skills')).map((s) => [s.id, s]));
 const monsters = {};
 const kits = {};
 const effects = {};
+const skillMax = {};
 for (const m of rows) {
   // [nom, élément, étoiles de naissance, type, niveau d'éveil, image]
   monsters[m.com2us_id] = [m.name, m.element, m.natural_stars, m.archetype, m.awaken_level, m.image_filename];
   const own = m.skills.map((id) => skills.get(id)).filter(Boolean);
+  for (const s of own) skillMax[s.com2us_id] = s.max_level;
   const ids = new Set();
   for (const { effect } of own.flatMap((s) => s.effects)) {
     effects[effect.id] = [effect.name, effect.type];
@@ -53,4 +55,4 @@ for (const m of rows) {
 }
 
 await save('monsters.json', 'monsters', 1000, { monsters });
-await save('kits.json', 'kits', 1000, { effects, kits });
+await save('kits.json', 'kits', 1000, { effects, skillMax, kits });

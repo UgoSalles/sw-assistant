@@ -1,6 +1,6 @@
 # SPEC : assistant Summoners War
 
-Étapes en cours : 2 (import, en attente d'un vrai export) et 3 (Inferath, codée et testée sur un compte inventé). État au 2026-12-29.
+Import, Inferath, World Arena, Cairos et conseils en ligne, essayés avec un vrai export. État au 2026-12-29.
 
 ## Décisions
 
@@ -44,7 +44,33 @@
 - Remplaçants : classés par effets de compétences communs (SWARFARM), confiance « estimé ». Ni puissance, ni conditions, ni recharge comparées.
 - Optimiseur (`src/engine/optimizer.ts`, dans un Web Worker) : l'équipe se sert dans l'ordre dégâts, vitesse, survie. Il respecte d'abord les seuils, puis l'objectif. Bon résultat, pas toujours le meilleur possible. Par défaut : set de 4 et vitesse actuels du monstre.
 - Toutes les runes du compte sont utilisables, même portées par un autre monstre (présélections, v9.2.0), sauf celles des monstres verrouillés. Les runes Intangible ne sont pas encore utilisées par l'optimiseur.
-- Reste à faire : ordre de tour, chronos mesurés (`combats.jsonl`), menus du jeu (captures), niveau et étoiles visés, runes à améliorer.
+- Reste à faire : chronos mesurés (`combats.jsonl`), menus du jeu (captures).
+
+## Équipes (`TeamBuilder`, commun à Inferath, World Arena et Cairos)
+
+- Une équipe vient d'une source datée (`src/gamedata/cairos.ts`, `inferath.ts`), relevée à la main. Vitesse « à l'écran d'équipe » : totem de 15 % compris, retiré pour obtenir la vitesse de fiche.
+- Ordre de tour : seulement si la source le donne. Chaque monstre est alors plafonné à la vitesse du précédent.
+- Priorité des runes : choix de l'appli (estimé), modifiable. DEF pour Icaru et les monstres dont les dégâts dépendent de la DEF, d'après le texte des compétences.
+- Échanges (`src/engine/swaps.ts`) : un monstre qui donne une rune à un coéquipier passe avant lui. Affiche qui porte la rune au départ et qui se retrouve avec des emplacements vides.
+- Monstres possédés mais pas montés, stockage compris : proposés à part, avec ce qui manque (éveil, étoiles, niveau, deuxième éveil, compétences, runes). Le calcul utilise leurs statistiques du jour.
+- Un onglet ouvert reste en mémoire : changer d'onglet ne perd ni calcul ni cases cochées. Fermer l'appli, si.
+
+## World Arena
+
+- Équipement de World Arena seulement (`arenaAccount`). Jamais d'équipe toute faite : cinq choix, rôles couverts, effet d'un bannissement, ordre de tour.
+- Rôles déduits des effets SWARFARM, sans la cible ni les conditions (estimé). Aucune statistique de victoire : SWLens et Lucksack interdisent la reprise, et les chiffres de METAMMO viennent de SWLens.
+- À revoir après le 2027-01-04 (saison 40) : note de version, liste `CITED`.
+
+## Cairos
+
+- Six donjons, étages Abysses difficiles, 13 équipes. Écartées : Nécropole de mobi.gg (deux Raoq, doublon interdit), vidéos sans équipe lisible.
+- Les numéros des dernières équipes de l'export (1901 à 2402) ne sont pas identifiés : non affichés. Une capture d'une dernière équipe avec son donjon suffirait.
+
+## Mises à jour
+
+- `.github/workflows/data.yml` : chaque jour, notes officielles (flux public de Steam) ; le lundi, monstres et compétences (SWARFARM). Tests, puis mise en ligne s'il y a du nouveau. Gratuit.
+- L'accueil signale les donjons dont tous les guides datent d'avant le dernier équilibrage.
+- Pas automatique : trouver et vérifier de nouvelles équipes, lire le contenu d'un équilibrage. Aucun site d'équipes n'offre d'accès libre ; il faut un relevé à la main.
 
 ## Appli Mac
 
@@ -64,4 +90,4 @@
 
 ## Étapes suivantes
 
-3. Finir Inferath avec le vrai compte. 4. World Arena. 5. Cairos, arène, guilde. 6. Mises à jour automatiques et alertes.
+Comparer 10 monstres au jeu, mesurer 30 combats par équipe, puis arène, guilde et siège.

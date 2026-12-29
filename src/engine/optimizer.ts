@@ -2,15 +2,17 @@ import { EFFECTS, SETS, type StatKey } from '../gamedata/runes';
 import type { Artifact, Rune, Stats, Unit } from '../import/account';
 import { buildStats, type BuildStats } from './stats';
 
-export type Goal = 'damage' | 'tank' | 'speed';
+export type Goal = 'damage' | 'defense' | 'tank' | 'speed';
 
 export interface Target {
   unit: Unit;
   artifacts: Artifact[];
   goal: Goal;
-  /** Set de 4 runes imposé, ou null pour laisser libre. */
-  set: number | null;
+  /** Sets imposés, répétés s'il en faut plusieurs fois le même. Vide pour laisser libre. */
+  sets: number[];
   min: Partial<Stats>;
+  /** Vitesse à ne pas dépasser, pour jouer après le monstre précédent. */
+  maxSpd?: number;
 }
 
 export interface Options {
@@ -18,6 +20,8 @@ export interface Options {
   locked: ReadonlySet<number>;
   /** Nombre maximal de runes à changer par monstre, ou null sans limite. */
   maxChanges: number | null;
+  /** Équipe donnée dans l'ordre de tour : bonus de vitesse du combat, en part de la vitesse de base. */
+  turnOrder?: number;
 }
 
 export interface Build {
@@ -36,6 +40,7 @@ const BUDGET = 1_500_000;
 /** Repères de l'appli, pas une simulation de combat : ils servent seulement à comparer deux jeux de runes. */
 const SCORES: Record<Goal, (s: Stats) => number> = {
   damage: (s) => s.atk * (1 + (Math.min(s.cr, 100) / 100) * (s.cd / 100)),
+  defense: (s) => s.def * 1000 + s.hp / 1000,
   tank: (s) => s.hp * (1140 + 3.5 * s.def),
   speed: (s) => s.spd * 1000 + (s.hp * (1140 + 3.5 * s.def)) / 1e6,
 };
@@ -67,10 +72,12 @@ const shortlist = (target: Target, runes: Rune[], size: number) => {
   const keep = new Set<Rune>(runes.filter((r) => r.unit === target.unit.id));
   const top = (list: typeof rated, by: (r: (typeof rated)[number]) => number) =>
     [...list].sort((a, b) => by(b) - by(a)).slice(0, size).forEach((r) => keep.add(r.rune));
-  const pools = target.set === null ? [rated] : [rated, rated.filter((r) => r.rune.set === target.set)];
+  const pools = [rated, ...[...new Set(target.sets)].map((set) => rated.filter((r) => r.rune.set === set))];
   for (const pool of pools) {
     top(pool, (r) => r.value);
     for (const key of KEYS) if (target.min[key]) top(pool, (r) => r.gain[key]);
+    // Pour rester sous un plafond de vitesse, il faut aussi des runes lentes.
+    if (target.maxSpd) { top(pool, (r) => -r.gain.spd); top(pool, (r) => SCORES.tank(plus(reference, r.gain))); }
   }
   return [...keep];
 };
@@ -132,17 +139,26 @@ export const optimizeUnit = (target: Target, runes: Rune[], options: Options): B
     }
     let gap = 0;
     for (const key of wanted) gap += Math.max(0, 1 - stats[key] / target.min[key]!);
+    if (target.maxSpd) gap += Math.max(0, stats.spd / target.maxSpd - 1);
     return { gap, value: score(stats) };
   };
   type Found = { runes: Rune[]; gap: number; value: number };
   const better = (a: { gap: number; value: number }, b: Found | null) => !b || a.gap < b.gap - 1e-9 || (a.gap < b.gap + 1e-9 && a.value > b.value * (1 + 1e-12));
-  const setSize = target.set === null ? 0 : SETS[target.set]!.size;
+  const required = new Map<number, number>();
+  for (const set of target.sets) required.set(set, (required.get(set) ?? 0) + SETS[set]!.size);
+  /** Nombre de runes encore à trouver pour les sets imposés. */
+  const lacking = (have: (set: number) => number) => {
+    let n = 0;
+    for (const [set, count] of required) n += Math.max(0, count - have(set));
+    return n;
+  };
+  const picking = (set: number) => counts.get(set) ?? 0;
   const changed = (rune: Rune) => (rune.unit === id ? 0 : 1);
 
   let best = null as Found | null;
   const picked: Rune[] = [];
-  const walk = (depth: number, changes: number, inSet: number) => {
-    if (inSet + (6 - depth) < setSize) return;
+  const walk = (depth: number, changes: number) => {
+    if (lacking(picking) > 6 - depth) return;
     if (depth === 6) {
       const result = evaluate();
       if (better(result, best)) best = { runes: [...picked], ...result };
@@ -153,17 +169,17 @@ export const optimizeUnit = (target: Target, runes: Rune[], options: Options): B
       if (options.maxChanges !== null && moved > options.maxChanges) continue;
       add(rune, 1);
       picked.push(rune);
-      walk(depth + 1, moved, inSet + (rune.set === target.set ? 1 : 0));
+      walk(depth + 1, moved);
       picked.pop();
       add(rune, -1);
     }
   };
-  walk(0, 0, 0);
+  walk(0, 0);
   if (!best) return null;
 
   const wide = lists(20);
   const valid = (list: Rune[]) =>
-    list.filter((r) => r.set === target.set).length >= setSize && (options.maxChanges === null || list.reduce((n, r) => n + changed(r), 0) <= options.maxChanges);
+    lacking((set) => list.filter((r) => r.set === set).length) === 0 && (options.maxChanges === null || list.reduce((n, r) => n + changed(r), 0) <= options.maxChanges);
   for (let improved = true, round = 0; improved && round < 6; round += 1) {
     improved = false;
     for (let a = 0; a < 6; a += 1) {
@@ -203,9 +219,20 @@ export const optimizeUnit = (target: Target, runes: Rune[], options: Options): B
 /** Équipe entière, dans l'ordre donné : le premier monstre choisit ses runes en premier. Jamais deux fois la même rune. */
 export const optimizeTeam = (targets: Target[], runes: Rune[], options: Options): (Build | null)[] => {
   const used = new Set<number>();
-  return targets.map((target) => {
-    const build = optimizeUnit(target, runes.filter((r) => !used.has(r.id)), options);
+  const order = options.turnOrder;
+  /** Écart de vitesse de fiche à garder entre deux monstres pour la même vitesse en combat. */
+  const shift = (from: Target, to: Target) => (from.unit.base.spd - to.unit.base.spd) * (order ?? 0);
+  // Chacun doit au moins atteindre le seuil de ceux qui jouent après lui.
+  const least = targets.map((t) => t.min.spd ?? 0);
+  if (order !== undefined) {
+    for (let i = targets.length - 2; i >= 0; i -= 1) if (least[i + 1]) least[i] = Math.max(least[i]!, Math.ceil(least[i + 1]! + shift(targets[i + 1]!, targets[i]!)));
+  }
+  let before: { spd: number; target: Target } | null = null;
+  return targets.map((target, i) => {
+    const maxSpd = order !== undefined && before ? Math.floor(before.spd + shift(before.target, target)) : undefined;
+    const build = optimizeUnit({ ...target, min: { ...target.min, ...(least[i] && { spd: least[i] }) }, ...(maxSpd && { maxSpd }) }, runes.filter((r) => !used.has(r.id)), options);
     build?.runes.forEach((r) => used.add(r.id));
+    before = build ? { spd: build.stats.total.spd, target } : null;
     return build;
   });
 };

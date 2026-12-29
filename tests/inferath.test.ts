@@ -3,9 +3,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { optimizeTeam, optimizeUnit, type Target } from '../src/engine/optimizer';
 import { buildStats } from '../src/engine/stats';
-import { allowedInInferath, findMember, INFERATH } from '../src/gamedata/inferath';
+import { allowedInInferath, INFERATH } from '../src/gamedata/inferath';
 import { loadKits, substitutes } from '../src/gamedata/kits';
 import { loadBestiary } from '../src/gamedata/monsters';
+import { findMember } from '../src/gamedata/teams';
 import type { Rune, Unit } from '../src/import/account';
 import { db, readLocks, saveAccount, setLock } from '../src/storage/db';
 
@@ -22,7 +23,7 @@ const makeRunes = (count: number, seed = 7): Rune[] => {
     innate: null, subs: [[8, 4 + next(20), 0, next(5)], [9, 4 + next(15), 0, 0], [2, 5 + next(20), 0, 0]],
   }));
 };
-const target = (id: number, over: Partial<Target> = {}): Target => ({ unit: unit(id), artifacts: [], goal: 'damage', set: null, min: {}, ...over });
+const target = (id: number, over: Partial<Target> = {}): Target => ({ unit: unit(id), artifacts: [], goal: 'damage', sets: [], min: {}, ...over });
 const free = { locked: new Set<number>(), maxChanges: null };
 const damage = (runes: Rune[]) => { const s = buildStats(base, runes, []).total; return s.atk * (1 + (Math.min(s.cr, 100) / 100) * (s.cd / 100)); };
 
@@ -39,11 +40,17 @@ describe('optimiseur', () => {
     expect(damage(optimizeUnit(target(1), runes, free)!.runes)).toBeCloseTo(best, 6);
   });
   it('respecte le set, la vitesse et une rune par emplacement', () => {
-    const build = optimizeUnit(target(1, { set: 13, min: { spd: 150 } }), makeRunes(240), free)!;
+    const build = optimizeUnit(target(1, { sets: [13], min: { spd: 150 } }), makeRunes(240), free)!;
     expect(build.runes.map((r) => r.slot)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(build.stats.sets).toContain('Violent');
     expect(build.stats.total.spd).toBeGreaterThanOrEqual(150);
     expect(build.missing).toEqual([]);
+  });
+  it('respecte plusieurs sets à la fois, même répétés', () => {
+    const runes = makeRunes(360).map((r) => (r.set === 3 ? { ...r, set: 19 } : r));
+    expect(optimizeUnit(target(1, { sets: [5, 4] }), runes, free)!.stats.sets.sort()).toEqual(['Blade', 'Rage']);
+    expect(optimizeUnit(target(1, { sets: [19, 19, 19] }), runes, free)!.stats.sets).toEqual(['Fight', 'Fight', 'Fight']);
+    expect(optimizeUnit(target(1, { sets: [15] }), runes, free)).toBeNull();
   });
   it('signale un seuil impossible au lieu de le cacher', () =>
     expect(optimizeUnit(target(1, { min: { spd: 900 } }), makeRunes(60), free)!.missing[0]).toMatchObject({ stat: 'spd', wanted: 900 }));
@@ -53,6 +60,11 @@ describe('optimiseur', () => {
     const ids = optimizeTeam([1, 2, 3, 4].map((id) => target(id)), runes, { locked, maxChanges: null }).flatMap((b) => b!.runes.map((r) => r.id));
     expect(new Set(ids).size).toBe(24);
     expect(ids.filter((id) => locked.has(id))).toEqual([]);
+  });
+  it("respecte l'ordre de tour", () => {
+    const speeds = optimizeTeam([target(1, { min: { spd: 150 } }), target(2, { goal: 'speed' }), target(3, { goal: 'speed' })], makeRunes(360), { ...free, turnOrder: 0.15 }).map((b) => b!.stats.total.spd);
+    expect(speeds[0]).toBeGreaterThanOrEqual(speeds[1]!);
+    expect(speeds[1]).toBeGreaterThanOrEqual(speeds[2]!);
   });
   it('limite le nombre de runes changées', () => {
     const runes = makeRunes(240).map((r, i) => (i < 6 ? { ...r, unit: 1 } : r));
@@ -72,6 +84,12 @@ describe('Inferath', () => {
     }
     expect(allowedInInferath(unit(1, 14712), lookup)).toBe(false);
     expect(allowedInInferath(unit(1, 99999999), lookup)).toBe(false);
+  });
+  it("vise la DEF pour Icaru, dont l'attaque d'équipe en dépend", async () => {
+    const kits = await loadKits();
+    expect([11031, 11032, 21212].map((m) => kits.goal(m, 'damage'))).toEqual(['defense', 'damage', 'defense']);
+    const { runes } = optimizeUnit(target(1, { goal: 'defense' }), makeRunes(60).map((r) => (r.slot % 2 ? r : { ...r, main: [6, r.id] })), free)!;
+    expect(runes.filter((r) => r.slot === 2)[0]!.main[1]).toBeGreaterThan(50);
   });
   it('propose un remplaçant possédé et dit ce qui est perdu', async () => {
     const [{ lookup }, kits] = [await loadBestiary(), await loadKits()];

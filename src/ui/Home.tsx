@@ -5,6 +5,8 @@ import { readAccount, type Account, type Rune } from '../import/account';
 import { diffAccounts, type Changes } from '../import/diff';
 import { readSettings, saveAccount, type Snapshot } from '../storage/db';
 import { fetchAccount } from '../storage/remote';
+import { Advice } from './Advice';
+import type { Tab } from './App';
 
 const STALE_DAYS = 7;
 const formatDate = (iso: string) => new Date(iso).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
@@ -32,10 +34,10 @@ const ChangeGroup = <T extends { id: number }>({ title, changes, label }: { titl
 interface Props {
   snapshots: Snapshot[];
   bestiary: Bestiary;
-  openSettings: () => void;
+  open: (tab: Tab) => void;
 }
 
-export const Home = ({ snapshots, bestiary, openSettings }: Props) => {
+export const Home = ({ snapshots, bestiary, open }: Props) => {
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [now, before] = snapshots;
@@ -55,7 +57,7 @@ export const Home = ({ snapshots, bestiary, openSettings }: Props) => {
 
   const refresh = async () => {
     const settings = await readSettings();
-    if (!settings.token) return openSettings();
+    if (!settings.token) return open('settings');
     await store(() => fetchAccount(settings));
   };
 
@@ -73,7 +75,7 @@ export const Home = ({ snapshots, bestiary, openSettings }: Props) => {
           {now.account.units.length} monstres, {now.account.runes.length} runes, {now.account.artifacts.length} artéfacts
         </p>
       ) : (
-        <p className="lead">Sur ton Mac, ouvre l'appli et clique sur « Mettre à jour mon compte ». Sur iPhone, récupère ensuite tes informations ici.</p>
+        <p className="lead">Sur ton Mac, ouvre l'appli et clique sur « Mettre à jour mon compte ».</p>
       )}
       <div className="actions">
         <button type="button" className="primary" disabled={busy} onClick={refresh}>{busy ? 'Récupération…' : 'Récupérer mes informations'}</button>
@@ -92,6 +94,7 @@ export const Home = ({ snapshots, bestiary, openSettings }: Props) => {
         </label>
       </div>
       <div role="status">{message && <p className={message.bad ? 'notice bad' : 'notice'}>{message.text}</p>}</div>
+      <Advice account={now?.account} bestiary={bestiary} open={open} />
       {diff && before && (
         <section>
           <h2>Depuis le {formatDate(before.exportedAt)}</h2>

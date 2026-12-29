@@ -8,7 +8,7 @@ import { RuneIcon } from './RuneIcon';
 const PERCENT = new Set([2, 4, 6, 9, 10, 11, 12]);
 const unit = (code: number) => (PERCENT.has(code) ? ' %' : '');
 const label = (code: number) => EFFECTS[code]?.label.replace(' %', '') ?? `Stat ${code}`;
-const effectText = ([code, value, , grind]: Effect) => `${label(code)} +${value + (grind ?? 0)}${unit(code)}`;
+export const effectText = ([code, value, , grind]: Effect) => `${label(code)} +${value + (grind ?? 0)}${unit(code)}`;
 
 export const origin = (rune: { origin?: number | null; quality: number }) => {
   if (!rune.origin) return 'Qualité d’origine : mets ton compte à jour';

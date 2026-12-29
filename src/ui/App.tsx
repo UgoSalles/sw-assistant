@@ -1,18 +1,23 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { loadBestiary, type Bestiary } from '../gamedata/monsters';
-import { latestSnapshots } from '../storage/db';
+import { latestSnapshots, type Snapshot } from '../storage/db';
+import { Cairos } from './Cairos';
 import { Home } from './Home';
 import { Inferath } from './Inferath';
 import { Monsters } from './Monsters';
+import { Arena } from './Arena';
 import { Runes } from './Runes';
 import { SettingsView } from './SettingsView';
 
-const TABS = { home: 'Accueil', inferath: 'Inferath', monsters: 'Monstres', runes: 'Runes', settings: 'Réglages' } as const;
-type Tab = keyof typeof TABS;
+export const TABS = { home: 'Accueil', inferath: 'Inferath', arena: 'World Arena', cairos: 'Cairos', monsters: 'Monstres', runes: 'Runes', settings: 'Réglages' } as const;
+export type Tab = keyof typeof TABS;
 
 export const App = () => {
   const [tab, setTab] = useState<Tab>('home');
+  // Un onglet déjà ouvert reste en place, caché : un calcul ou des cases cochées ne se perdent pas.
+  const [visited, setVisited] = useState<ReadonlySet<Tab>>(new Set(['home']));
+  const go = (next: Tab) => { setTab(next); setVisited((all) => new Set(all).add(next)); window.scrollTo(0, 0); };
   const [bestiary, setBestiary] = useState<{ lookup: Bestiary; fetchedAt: string } | null>(null);
   const [error, setError] = useState('');
   const snapshots = useLiveQuery(latestSnapshots);
@@ -24,11 +29,19 @@ export const App = () => {
   const account = snapshots?.[0]?.account;
   const empty = <p className="empty">Aucun compte chargé. Va dans Accueil pour récupérer tes informations.</p>;
 
+  const screen = (key: Tab, { lookup, fetchedAt }: { lookup: Bestiary; fetchedAt: string }, all: Snapshot[]) => {
+    if (key === 'home') return <Home snapshots={all} bestiary={lookup} open={go} />;
+    if (key === 'settings') return <SettingsView bestiaryDate={fetchedAt} />;
+    if (!account) return empty;
+    const Screen = { inferath: Inferath, arena: Arena, cairos: Cairos, monsters: Monsters, runes: Runes }[key];
+    return <Screen key={account.exportedAt} account={account} bestiary={lookup} />;
+  };
+
   return (
     <>
       <nav className="tabs" aria-label="Rubriques">
         {(Object.keys(TABS) as Tab[]).map((key) => (
-          <button key={key} type="button" aria-current={tab === key ? 'page' : undefined} onClick={() => setTab(key)}>
+          <button key={key} type="button" aria-current={tab === key ? 'page' : undefined} onClick={() => go(key)}>
             {TABS[key]}
           </button>
         ))}
@@ -38,11 +51,7 @@ export const App = () => {
         {!error && (!snapshots || !bestiary) && <p className="empty">Chargement…</p>}
         {snapshots && bestiary && (
           <>
-            {tab === 'home' && <Home snapshots={snapshots} bestiary={bestiary.lookup} openSettings={() => setTab('settings')} />}
-            {tab === 'inferath' && (account ? <Inferath key={account.exportedAt} account={account} bestiary={bestiary.lookup} /> : empty)}
-            {tab === 'monsters' && (account ? <Monsters account={account} bestiary={bestiary.lookup} /> : empty)}
-            {tab === 'runes' && (account ? <Runes account={account} bestiary={bestiary.lookup} /> : empty)}
-            {tab === 'settings' && <SettingsView bestiaryDate={bestiary.fetchedAt} />}
+            {(Object.keys(TABS) as Tab[]).filter((key) => visited.has(key)).map((key) => <div key={key} hidden={key !== tab}>{screen(key, bestiary, snapshots)}</div>)}
           </>
         )}
       </main>

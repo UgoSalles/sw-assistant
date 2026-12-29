@@ -1,6 +1,6 @@
 # Assistant Summoners War
 
-Appli personnelle, non officielle et en lecture seule : elle lit mon compte et montre mes monstres et mes runes. Le plan de compte viendra ensuite (voir [SPEC.md](SPEC.md)).
+Appli personnelle, non officielle et en lecture seule : elle lit mon compte et montre mes monstres, mes équipes et les runes à échanger (voir [SPEC.md](SPEC.md)).
 
 En ligne : https://ugosalles.github.io/sw-assistant/
 

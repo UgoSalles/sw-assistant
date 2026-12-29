@@ -12,6 +12,8 @@
 
 - `src/import` : lecture et allègement de l'export (`trim.mjs` est aussi compilé dans le plugin), différences.
 - `src/gamedata` : monstres, sets, codes de statistiques. `src/engine` : calculs purs. `src/worker` : calculs longs. `src/storage` : base locale et GitHub. `src/ui` : écrans.
+- Équipes publiées : `src/gamedata/cairos.ts`, `inferath.ts`, `arena.ts`. Écran commun : `src/ui/TeamBuilder.tsx`. Conseils : `src/engine/advice.ts`.
+- `.github/workflows/data.yml` : relève chaque jour les notes officielles, le lundi les monstres.
 - `mac/plugin` : source du plugin. `mac/sw-assistant-sync.js` est généré par `npm run build:plugin`, à valider avec sa source.
 - `mac/app` : appli Mac et `maj.sh`, qui doit marcher avec le bash 3.2 de macOS. `mac/construire.sh` la construit.
 - `.github/workflows/mac.yml` : construit et ouvre l'appli sur un Mac de GitHub, avec de faux outils.

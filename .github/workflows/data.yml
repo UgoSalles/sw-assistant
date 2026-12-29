@@ -1,0 +1,36 @@
+name: Mettre à jour les données du jeu
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: node scripts/update-news.mjs
+      # Monstres et compétences : le lundi seulement, une requête par seconde au plus.
+      - run: if [ "$(date +%u)" = 1 ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then npm run gamedata; fi
+      - run: npm ci && npm test
+      - name: Publier s'il y a du nouveau
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- public/data; then echo "Rien de nouveau."; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Données du jeu à jour' -- public/data
+          git push
+          # Un envoi fait par une action ne relance pas la mise en ligne : on la demande.
+          gh workflow run deploy.yml
