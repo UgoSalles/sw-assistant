@@ -6,12 +6,12 @@
 - Lecture seule : aucune action dans le jeu.
 - Ne pas aspirer SWLens (accord écrit exigé), SWGT (robots.txt) ni SW-TT (extraction abusive interdite).
 - Aucun service payant ni fonction ajoutée sans l'accord d'ugo.
-- Dexie : ajouter une version au schéma, ne jamais effacer `snapshots`, `settings` ni les futurs verrous.
+- Dexie : ajouter une version au schéma, ne jamais effacer `snapshots`, `settings` ni `locks`.
 
 ## Où est quoi
 
 - `src/import` : lecture et allègement de l'export (`trim.mjs` est aussi compilé dans le plugin), différences.
-- `src/gamedata` : monstres, sets, codes de statistiques. `src/engine` : calculs purs. `src/storage` : base locale et GitHub. `src/ui` : écrans.
+- `src/gamedata` : monstres, sets, codes de statistiques. `src/engine` : calculs purs. `src/worker` : calculs longs. `src/storage` : base locale et GitHub. `src/ui` : écrans.
 - `mac/plugin` : source du plugin. `mac/sw-assistant-sync.js` est généré par `npm run build:plugin`, à valider avec sa source.
 - `mac/*.command` : doivent marcher avec le bash 3.2 de macOS.
 

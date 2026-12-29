@@ -3,11 +3,12 @@ import { useEffect, useState } from 'react';
 import { loadBestiary, type Bestiary } from '../gamedata/monsters';
 import { latestSnapshots } from '../storage/db';
 import { Home } from './Home';
+import { Inferath } from './Inferath';
 import { Monsters } from './Monsters';
 import { Runes } from './Runes';
 import { SettingsView } from './SettingsView';
 
-const TABS = { home: 'Accueil', monsters: 'Monstres', runes: 'Runes', settings: 'Réglages' } as const;
+const TABS = { home: 'Accueil', inferath: 'Inferath', monsters: 'Monstres', runes: 'Runes', settings: 'Réglages' } as const;
 type Tab = keyof typeof TABS;
 
 export const App = () => {
@@ -38,6 +39,7 @@ export const App = () => {
         {snapshots && bestiary && (
           <>
             {tab === 'home' && <Home snapshots={snapshots} bestiary={bestiary.lookup} openSettings={() => setTab('settings')} />}
+            {tab === 'inferath' && (account ? <Inferath key={account.exportedAt} account={account} bestiary={bestiary.lookup} /> : empty)}
             {tab === 'monsters' && (account ? <Monsters account={account} bestiary={bestiary.lookup} /> : empty)}
             {tab === 'runes' && (account ? <Runes account={account} bestiary={bestiary.lookup} /> : empty)}
             {tab === 'settings' && <SettingsView bestiaryDate={bestiary.fetchedAt} />}

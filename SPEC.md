@@ -1,6 +1,6 @@
 # SPEC : assistant Summoners War
 
-Étape en cours : 2 (import et consultation). État au 2026-12-28.
+Étapes en cours : 2 (import, en attente d'un vrai export) et 3 (Inferath, codée et testée sur un compte inventé). État au 2026-12-29.
 
 ## Décisions
 
@@ -29,6 +29,14 @@
 - [ ] Le certificat approuvé pour SSL seulement suffit au jeu (l'aide de SWEX dit « tout approuver »).
 - [ ] Essayer un réglage de proxy automatique (PAC) limité aux serveurs du jeu, qui éviterait de changer le réseau.
 
+## Inferath
+
+- Référence : Fran, Frodo, Raoq, Icaru, « moins de 80 s » en automatique (description de la vidéo de KasperxP, 2026-03-15 ; ni sets, ni statistiques, ni nombre de combats). Les autres vidéos trouvées ne nomment pas leur équipe dans leur texte. Une vidéo ne peut pas être regardée par Claude : une capture des runes de l'auteur aiderait.
+- Remplaçants : classés par effets de compétences communs (SWARFARM), confiance « estimé ». Ni puissance, ni conditions, ni recharge comparées.
+- Optimiseur (`src/engine/optimizer.ts`, dans un Web Worker) : l'équipe se sert dans l'ordre dégâts, vitesse, survie. Il respecte d'abord les seuils, puis l'objectif. Bon résultat, pas toujours le meilleur possible. Par défaut : set de 4 et vitesse actuels du monstre.
+- Toutes les runes du compte sont utilisables, même portées par un autre monstre (présélections, v9.2.0), sauf celles des monstres verrouillés. Les sets Intangible et Immemorial sont exclus tant que leur règle n'est pas vérifiée.
+- Reste à faire : ordre de tour, chronos mesurés (`combats.jsonl`), menus du jeu (captures), niveau et étoiles visés, runes à améliorer.
+
 ## SWEX 1.1.0 sur macOS
 
 - Non validé par Apple : à autoriser une fois dans Confidentialité et sécurité. Comparer d'abord l'empreinte SHA-256 du `.dmg` à celle de la page officielle.
@@ -37,4 +45,4 @@
 
 ## Étapes suivantes
 
-3. Inferath de bout en bout. 4. World Arena. 5. Cairos, arène, guilde. 6. Mises à jour automatiques et alertes.
+3. Finir Inferath avec le vrai compte. 4. World Arena. 5. Cairos, arène, guilde. 6. Mises à jour automatiques et alertes.

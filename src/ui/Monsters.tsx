@@ -1,8 +1,10 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
 import { buildStats } from '../engine/stats';
 import { ELEMENT_LABELS, type Bestiary, type Element } from '../gamedata/monsters';
 import { STAT_LABELS, type StatKey } from '../gamedata/runes';
 import type { Account, Unit } from '../import/account';
+import { readLocks, setLock } from '../storage/db';
 import { RuneCard } from './RuneCard';
 
 const PAGE = 60;
@@ -10,6 +12,7 @@ const isPercent = (key: StatKey) => key === 'cr' || key === 'cd' || key === 'res
 
 const Detail = ({ unit, account, bestiary, close }: { unit: Unit; account: Account; bestiary: Bestiary; close: () => void }) => {
   const monster = bestiary(unit.master);
+  const locked = useLiveQuery(readLocks)?.some((l) => l.unit === unit.id) ?? false;
   const runes = account.runes.filter((r) => r.unit === unit.id).sort((a, b) => a.slot - b.slot);
   const artifacts = account.artifacts.filter((a) => a.unit === unit.id);
   const { total, bonus, sets, uncertain } = buildStats(unit.base, runes, artifacts);
@@ -36,6 +39,10 @@ const Detail = ({ unit, account, bestiary, close }: { unit: Unit; account: Accou
         Calcul de l'appli, pas encore vérifié avec ton jeu. Les reliques et les bonus de combat ne sont pas comptés.
         {uncertain && ' Ce monstre porte un set spécial que je ne sais pas encore calculer.'}
       </p>
+      <label className="check">
+        <input type="checkbox" checked={locked} onChange={(e) => void setLock(unit.id, e.target.checked)} />
+        Ne pas toucher à ses runes
+      </label>
       <h2>Runes</h2>
       {runes.length === 0 ? <p className="empty">Aucune rune équipée.</p> : <div className="cards">{runes.map((r) => <RuneCard key={r.id} rune={r} />)}</div>}
     </>
