@@ -1,0 +1,22 @@
+.pvp-views { flex-wrap: wrap; }
+.jobs { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; max-width: 760px; }
+.jobs li { display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; }
+.jobs small { line-height: 1.3; }
+.plan { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.plan section { padding: 14px; border-radius: 14px; background: var(--panel); }
+.plan h3 { margin: 0 0 6px; font-size: 15px; color: var(--gold); }
+.plan ol { margin: 0; padding-left: 20px; }
+.plan p { margin: 4px 0; }
+.link-clash { border: 1px solid var(--gold); }
+.link-counter { border: 1px solid var(--line); }
+.countdown { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-bottom: 12px; }
+.countdown small, .countdown b { display: block; }
+.countdown b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.visual { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
+.visual li { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 18px 12px 14px; border-radius: 14px; background: var(--panel); text-align: center; }
+.visual svg { color: var(--gold); }
+.visual .number { position: absolute; left: 8px; top: 8px; }
+.versus { display: flex; flex-wrap: wrap; gap: 10px; }
+.versus figure { flex: 1 1 200px; margin: 0; padding: 16px; border-radius: 14px; background: var(--panel); display: grid; grid-template-columns: 52px 40px 52px; justify-content: center; align-items: center; gap: 10px; }
+.versus figcaption { grid-column: 1 / -1; text-align: center; font-weight: 600; }
+.orb { width: 52px; height: 52px; border-radius: 50%; }

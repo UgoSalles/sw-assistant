@@ -1,23 +1,22 @@
+import { BUILDS, LINKS, TEMPLATES, type Link, type Slot, type Template, type Who } from '../gamedata/arena';
 import type { Kits, Role } from '../gamedata/kits';
-import type { Bestiary, Element, Monster } from '../gamedata/monsters';
+import type { Bestiary, Monster } from '../gamedata/monsters';
 import type { SkillBook } from '../gamedata/skills';
-import { grown, type Source, type Team } from '../gamedata/teams';
+import { findMember, grown, growth, type Member, type Need, type Source, type Team } from '../gamedata/teams';
 import type { Account, Unit } from '../import/account';
 import { synergies, type Piece, type Reason } from './coach';
 import { runeEfficiency, buildStats } from './stats';
 
-export interface Fighter { unit: Unit; monster: Monster; piece: Piece; spd: number; runes: number; quality: number; roles: Role[]; cited: boolean; attacker: boolean }
+export interface Fighter { unit: Unit; monster: Monster; piece: Piece; spd: number; runes: number; quality: number; roles: Role[]; cited: boolean; favorite: boolean; attacker: boolean }
 export type Side = 'attack' | 'defense' | 'draft';
 export interface Proposal { units: number[]; reasons: Reason[]; roles: Role[]; missing: Role[]; leader: { unit: number; text: string } | null; source: Source | null; title: string }
 
 const starters: Source = { label: 'SWStarters', url: 'https://swstarters.com/guides/summoners-war-tier-list/', date: '2026-12-27', confidence: 'guide' };
-type Who = [name: string, element: Element];
 /** Noyaux publiés. Le guide laisse libre « n'importe quel attaquant » : l'appli prend le mieux équipé. */
-const CORES: { place: 'siege' | 'arena'; side: Side; title: string; core: Who[][]; attackers: number }[] = [
+const CORES: { place: 'siege'; side: Side; title: string; core: Who[][]; attackers: number }[] = [
   { place: 'siege', side: 'attack', title: 'Mihyang, Adriana et un attaquant', core: [[['Mihyang', 'Water']], [['Adriana', 'Water'], ['Chilling', 'Water']]], attackers: 1 },
   { place: 'siege', side: 'attack', title: 'Orochi, Bernard et Mork', core: [[['Orochi', 'Wind']], [['Bernard', 'Wind']], [['Mork', 'Water']]], attackers: 0 },
   { place: 'siege', side: 'attack', title: 'Galleon, Tiana et un attaquant', core: [[['Galleon', 'Water']], [['Tiana', 'Wind']]], attackers: 1 },
-  { place: 'arena', side: 'attack', title: 'Équipe rapide du guide', core: [[['Tiana', 'Wind'], ['Zaiross', 'Fire'], ['Chilling', 'Water'], ['Clara', 'Fire']], [['Galleon', 'Water']], [['Lushen', 'Wind']]], attackers: 1 },
 ];
 /** Monstres cités par le même guide pour chaque usage. */
 export const NAMED: Record<'arena-attack' | 'arena-defense' | 'siege-defense', Who[]> = {
@@ -29,9 +28,17 @@ export const NAMED_SOURCE = starters;
 
 const same = (m: Monster, [name, element]: Who) => m.name === name && m.element === element;
 
+/** Monstre d'un nom et d'un élément donnés, dans sa forme la plus éveillée. */
+export const masterIndex = (book: SkillBook, bestiary: Bestiary) => {
+  const index = new Map<string, number>();
+  for (const master of [...book.masters].sort((a, b) => a - b)) { const m = bestiary(master); index.set(`${m.name}/${m.element}`, master); }
+  return index;
+};
+
 /** Monstres 6★ prêts à se battre, avec l'équipement du compte donné (normal ou World Arena). */
 export const fighters = (account: Account, bestiary: Bestiary, kits: Kits, book: SkillBook, cited: Who[]): Fighter[] => {
   const best = new Map<string, Fighter>();
+  const favorites = new Set(account.favorites ?? []);
   const runesOf = new Map<number, Account['runes']>();
   for (const r of account.runes) if (r.unit !== null) runesOf.set(r.unit, [...(runesOf.get(r.unit) ?? []), r]);
   for (const unit of account.units.filter((u) => u.stars === 6)) {
@@ -40,14 +47,14 @@ export const fighters = (account: Account, bestiary: Bestiary, kits: Kits, book:
     const { spd, res } = buildStats(unit.base, runes, account.artifacts.filter((a) => a.unit === unit.id)).total;
     const fighter: Fighter = {
       unit, monster, spd, runes: runes.length, quality: runes.reduce((n, r) => n + runeEfficiency(r), 0) / 6, roles: kits.roles(unit.master),
-      cited: cited.some((w) => same(monster, w)), attacker: monster.archetype === 'Attack',
+      cited: cited.some((w) => same(monster, w)), favorite: favorites.has(unit.id), attacker: monster.archetype === 'Attack',
       piece: { key: String(unit.id), monster, skills: book.of(grown(unit.master, bestiary)), spd, res },
     };
     const key = `${monster.name}/${monster.element}`;
     const known = best.get(key);
     if (!known || fighter.runes > known.runes || (fighter.runes === known.runes && fighter.quality > known.quality)) best.set(key, fighter);
   }
-  return [...best.values()].sort((a, b) => Number(b.runes === 6) - Number(a.runes === 6) || Number(b.cited) - Number(a.cited) || b.quality - a.quality);
+  return [...best.values()].sort((a, b) => Number(b.runes === 6) - Number(a.runes === 6) || Number(b.favorite) - Number(a.favorite) || Number(b.cited) - Number(a.cited) || b.quality - a.quality);
 };
 
 const LEADER_STATS: Record<string, string> = { 'Attack Speed': 'VIT', 'Attack Power': 'ATQ', HP: 'PV', Defense: 'DEF', 'Critical Rate': 'Taux crit.', 'Critical DMG': 'Dgts crit.', Resistance: 'Résistance', Accuracy: 'Précision' };
@@ -73,10 +80,12 @@ const rate = (team: Fighter[], side: Side, kits: Kits, areas: string[]) => {
   const hitters = team.filter((f) => f.attacker).length;
   const balance = hitters === 0 ? -4 : side === 'attack' ? Math.min(hitters, 2) * 1.5 : hitters > team.length / 2 ? -2 : 1;
   const links = new Set(synergies(team.map((f) => f.piece), 8).map((r) => r.rule)).size;
-  return roles + balance + links * 0.8 + team.reduce((n, f) => n + (f.cited ? 2.5 : 0) + f.quality / 40, 0) + (leaderOf(team, kits, areas) ? 1.5 : 0);
+  const pieces = team.map((f) => f.piece);
+  const precise = findLinks('duo', pieces, pieces).length * 1.5 - findLinks('clash', pieces, pieces).length * 3;
+  return roles + balance + links * 0.8 + precise + team.reduce((n, f) => n + (f.cited ? 2.5 : 0) + (f.favorite ? 3 : 0) + f.quality / 40, 0) + (leaderOf(team, kits, areas) ? 1.5 : 0);
 };
 
-interface Ask { size: number; count: number; side: Side; areas: string[]; place?: 'siege' | 'arena'; /** Chaque monstre une seule fois. */ disjoint?: boolean }
+interface Ask { size: number; count: number; side: Side; areas: string[]; place?: 'siege'; /** Chaque monstre une seule fois. */ disjoint?: boolean }
 
 /** Équipes proposées avec ses monstres déjà runés : noyaux publiés d'abord, puis équipes construites par rôles et synergies (estimé). */
 export const propose = (all: Fighter[], kits: Kits, ask: Ask): Proposal[] => {
@@ -128,12 +137,137 @@ export const propose = (all: Fighter[], kits: Kits, ask: Ask): Proposal[] => {
   });
 };
 
-/** Équipe libre, prête pour le calcul des runes. */
+const goalFor = (m: Monster): Member['goal'] => (m.archetype === 'Attack' ? 'damage' : m.archetype === 'Support' ? 'speed' : 'tank');
+
+/** Équipe libre, prête pour le calcul des runes. Un set conseillé par un guide est repris seulement si son monstre le porte déjà ou n'a pas six runes. */
 export const asTeam = (units: number[], account: Account, bestiary: Bestiary, title: string, source: Source = starters): Team => ({
   id: units.join(), title, source,
   members: units.map((id) => {
     const unit = account.units.find((u) => u.id === id)!;
     const m = bestiary(grown(unit.master, bestiary));
-    return { name: m.name, element: m.element!, master: unit.master, goal: m.archetype === 'Attack' ? 'damage' : m.archetype === 'Support' ? 'speed' : 'tank' };
+    const sets = BUILDS[`${m.name}/${m.element}`]?.sets;
+    const worn = account.runes.filter((r) => r.unit === id);
+    const wears = sets?.every((set) => worn.some((r) => r.set === set));
+    return { name: m.name, element: m.element!, master: unit.master, goal: goalFor(m), ...(sets && (wears || worn.length < 6) && { sets }) };
   }),
 });
+
+const TICK = 0.07;
+/**
+ * VIT de combat minimale de chaque monstre qui suit, pour jouer juste après celui qui ouvre sans laisser passer un ennemi à peine plus lent que lui.
+ * Même calcul que les calculateurs de vitesse : 270 de VIT et 30 % de barre donnent environ 220, comme dans le guide de Diliskar.
+ */
+export const followSpeeds = (opener: number, boost: number, count: number): number[] => {
+  const turn = Math.ceil(100 / (TICK * opener));
+  return Array.from({ length: count }, (_, i) => {
+    const ticks = turn + i + 1;
+    const race = opener - boost / (TICK * ticks);
+    const full = (100 - boost) / (TICK * ticks);
+    return Math.ceil(Math.max(race, full));
+  });
+};
+
+/** Bonus de VIT en arène : totem au maximum (15 %) et leader, si le bonus touche ce monstre. */
+const arenaBonus = (monster: Monster, lead: ReturnType<Kits['leader']>) =>
+  0.15 + (lead?.[0] === 'Attack Speed' && (['Arena', 'General'].includes(lead[2]) || (lead[2] === 'Element' && lead[3] === monster.element)) ? lead[1] / 100 : 0);
+
+export interface Filled {
+  template: Template;
+  team: Team;
+  /** Un monstre par place, ou null s'il manque. */
+  units: (number | null)[];
+  missing: string[];
+  growing: string[];
+}
+
+/** Marge laissée au monstre qui ouvre : au-delà, les minimums de ses alliés ne seraient plus bons. */
+const SLACK = 3;
+
+/** Remplit une équipe publiée avec ses monstres : le premier choix prêt, puis les remplaçants cités par la source. */
+export const fillTemplate = (template: Template, account: Account, all: Fighter[], bestiary: Bestiary, kits: Kits, index: Map<string, number>): Filled => {
+  const taken = new Set<string>();
+  const key = (unit: Unit) => { const m = bestiary(grown(unit.master, bestiary)); return `${m.name}/${m.element}`; };
+  const ready = (unit: Unit) => growth(unit, bestiary).length === 0;
+  // Un monstre de la défense garde ses runes : en attaque, il passe après les autres.
+  const guards = new Set(template.side === 'attack' ? account.defense ?? [] : []);
+  const best = (list: Unit[]) => list.find((u) => ready(u) && !guards.has(u.id)) ?? list.find(ready) ?? list[0] ?? null;
+  const find = (slot: Slot): Unit | null => {
+    const owned = slot.who.flatMap(([name, element]) => (taken.has(`${name}/${element}`) ? [] : findMember({ name, element }, account.units, bestiary) ?? []));
+    if (slot.who.length) return best(owned);
+    return best(all.filter((f) => f.attacker && f.runes === 6 && f.unit.level === 40 && !taken.has(key(f.unit))).map((f) => f.unit));
+  };
+  // Les places libres sont servies après les places nommées.
+  const picks = new Map<Slot, Unit | null>();
+  for (const slot of [...template.slots].sort((a, b) => Number(!a.who.length) - Number(!b.who.length))) {
+    const unit = find(slot);
+    picks.set(slot, unit);
+    if (unit) taken.add(key(unit));
+  }
+  const units = template.slots.map((slot) => picks.get(slot) ?? null);
+  const leader = template.leader === undefined ? null : units[template.leader];
+  const lead = leader ? kits.leader(leader.master) : null;
+
+  const openerAt = template.slots.findIndex((s) => s.boost);
+  const opener = units[openerAt];
+  const known = opener && account.runes.some((r) => r.unit === opener.id);
+  const openSpd = known ? buildStats(opener.base, account.runes.filter((r) => r.unit === opener.id), account.artifacts.filter((a) => a.unit === opener.id)).total.spd : 0;
+  const bonus = (unit: Unit) => Math.floor(unit.base.spd * arenaBonus(bestiary(grown(unit.master, bestiary)), lead));
+  const followers = template.slots.filter((s) => s.follows).length;
+  const speeds = known ? followSpeeds(openSpd + SLACK + bonus(opener), template.slots[openerAt]!.boost!, followers) : [];
+
+  let rank = 0;
+  const members = template.slots.map((slot, i): Member => {
+    const unit = units[i] ?? null;
+    const [name, element] = slot.who[0] ?? ['Un attaquant', 'Fire'];
+    const m = unit ? bestiary(grown(unit.master, bestiary)) : null;
+    const needs: Need[] = [...(slot.needs ?? [])];
+    if (i === openerAt && known) needs.push({ stat: 'spd', min: openSpd, max: openSpd + SLACK, why: 'sa VIT d’aujourd’hui : les autres sont réglés sur elle' });
+    if (slot.follows) {
+      const wanted = speeds[rank];
+      rank += 1;
+      if (wanted && unit) {
+        const min = Math.max(1, wanted - bonus(unit));
+        needs.push({ stat: 'spd', min, max: Math.max(min, openSpd + bonus(opener!) - 1 - bonus(unit)), why: 'juste derrière celui qui ouvre : plus lent, un ennemi passe devant ; plus rapide, il joue trop tôt' });
+      }
+    }
+    return {
+      name: m?.name ?? name, element: m?.element ?? element, master: unit?.master ?? index.get(`${name}/${element}`) ?? 0, goal: slot.goal,
+      ...(slot.sets && { sets: slot.sets }), ...(needs.length && { needs }),
+    };
+  });
+  return {
+    template,
+    team: { id: template.id, title: template.title, members, source: template.source, ...(template.ordered && { ordered: true }), ...(template.leader !== undefined && { leader: template.leader }) },
+    units: units.map((u) => u?.id ?? null),
+    missing: template.slots.flatMap((s, i) => (units[i] ? [] : [s.who.map((w) => w[0]).join(' ou ') || 'un attaquant'])),
+    growing: units.flatMap((u) => (u && !ready(u) ? [bestiary(grown(u.master, bestiary)).name] : [])),
+  };
+};
+
+export interface Fixed { unit: number; name: string; stat: Need['stat']; got: number; min?: number; max?: number }
+/** Seuils ratés par un monstre qui garde ses runes (défense d'arène ou verrou) : le calcul ne peut pas les corriger. */
+export const fixedGaps = (filled: Filled, account: Account, kept: Set<number>): Fixed[] =>
+  filled.team.members.flatMap((m, i) => {
+    const unit = account.units.find((u) => u.id === filled.units[i]);
+    if (!unit || !kept.has(unit.id)) return [];
+    const { total } = buildStats(unit.base, account.runes.filter((r) => r.unit === unit.id), account.artifacts.filter((a) => a.unit === unit.id));
+    return (m.needs ?? []).flatMap(({ stat, min, max }) => (total[stat] < (min ?? 0) || total[stat] > (max ?? Infinity) ? [{ unit: unit.id, name: m.name, stat, got: total[stat], ...(min && { min }), ...(max && { max }) }] : []));
+  });
+
+export const fillAll = (side: Template['side'], account: Account, all: Fighter[], bestiary: Bestiary, kits: Kits, index: Map<string, number>) =>
+  TEMPLATES.filter((t) => t.side === side).map((t) => fillTemplate(t, account, all, bestiary, kits, index));
+
+const RISK = { ok: 0, near: 1, no: 3 };
+/** Jouable d'abord, puis verdict des runes, puis l'ordre de la liste (préférence du guide). */
+export const rankFilled = (list: Filled[], levels: Record<string, 'ok' | 'near' | 'no'>) =>
+  [...list].sort((a, b) => a.missing.length - b.missing.length || a.growing.length - b.growing.length || RISK[levels[a.team.id] ?? 'ok'] - RISK[levels[b.team.id] ?? 'ok']);
+
+export interface Found { link: Link; a: Piece; b: Piece }
+const is = (p: Piece, who: Who) => same(p.monster, who);
+/** Liens précis entre deux groupes de monstres : « a » dans le premier, « b » dans le second. */
+export const findLinks = (kind: Link['kind'], first: Piece[], second: Piece[]): Found[] =>
+  LINKS.filter((l) => l.kind === kind).flatMap((link) => {
+    const a = first.find((p) => is(p, link.a));
+    const b = second.find((p) => is(p, link.b));
+    return a && b && a !== b ? [{ link, a, b }] : [];
+  });

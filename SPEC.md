@@ -61,7 +61,22 @@ Import, Inferath, World Arena, Cairos et conseils en ligne, essayés avec un vra
 - Rôles déduits des effets SWARFARM, sans la cible ni les conditions (estimé). Aucune statistique de victoire : SWLens et Lucksack interdisent la reprise, et les chiffres de METAMMO viennent de SWLens.
 - Coach (`src/engine/coach.ts`, demandé par ugo) : règles écrites à la main, appliquées aux effets des compétences (`public/data/skills.json`). Il dit pourquoi deux monstres vont ensemble, ce que les monstres d'en face font à l'équipe, qui bannir et quoi répondre. Chaque phrase montre la compétence qui la prouve. Limites : ni conditions, ni taux, ni runes adverses ; toujours « estimé ».
 - Lexique (`src/gamedata/glossary.ts`) : onglet, et mots soulignés expliqués au survol.
-- À revoir après le 2027-01-04 (saison 40) : note de version, liste `CITED`.
+- Équipes proposées (`src/engine/pvp.ts`) : construites autour des favoris, d'après les rôles et les compétences (estimé), plus une équipe rapide reprise d'un guide.
+- Liens nommés (`LINKS` dans `src/gamedata/arena.ts`) : duos, monstres qui se gênent, contres. Chaque lien donne les deux compétences en cause. Déduits des textes, donc estimés.
+- À revoir après le 2027-01-04 (saison 40) : note de version, listes `CITED`, `LINKS` et `BUILDS`.
+
+## Arène, attaque et défense
+
+- Équipes dans `TEMPLATES` (`src/gamedata/arena.ts`) : par place, le premier choix puis les remplaçants cités par la source, sets, seuils, plan, points faibles, améliorations utiles, version plus facile. Relevées à la main. L'essentiel vient d'un guide d'août 2024 : l'écran le dit. « Leo lent » est composée par l'appli (estimé).
+- L'appli remplit chaque équipe avec le compte, calcule le verdict en arrière-plan, puis conseille la première jouable.
+- Vitesses (`followSpeeds`) : la VIT actuelle du monstre qui ouvre sert de base ; les suivants ont un minimum et un maximum pour jouer juste derrière, totem et leader compris.
+- En attaque, un monstre de la défense garde ses runes : il passe après les autres, et ses seuils ratés sont affichés (`fixedGaps`).
+- Aucun taux de victoire : aucune source libre n'en publie.
+
+## Arène dimensionnelle
+
+- Petit guide (`src/ui/DimensionArena.tsx`). Le mode prête monstres et runes : le compte ne sert qu'aux invitations et aux parchemins.
+- Dates et règles dans `src/gamedata/dimension-arena.ts`, d'après les notes officielles. À mettre à jour à la main à chaque saison. La bêta 2 finit le 2026-12-31 à 15 h 59 (Paris) ; règles suivantes non publiées.
 
 ## Cairos
 

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { answers, banAdvice, synergies, threats, type Piece, type Reason, type Threat } from '../engine/coach';
+import { findLinks, type Found } from '../engine/pvp';
 import { CITED, NOTES } from '../gamedata/arena';
 import type { Bestiary } from '../gamedata/monsters';
 import type { Skill, SkillBook } from '../gamedata/skills';
@@ -21,6 +22,20 @@ const Pair = ({ reason }: { reason: Reason }) => (
     <small>{reason.proofs.map((p, i) => <Proof key={i} {...p} />)}</small>
   </li>
 );
+
+/** Lien précis entre deux monstres : compétence contre compétence. */
+const LinkCard = ({ found: { link, a, b } }: { found: Found }) => {
+  const proofs = [{ who: a, skill: a.skills.find((s) => s.slot === link.slotA) }, { who: b, skill: b.skills.find((s) => s.slot === link.slotB) }];
+  return (
+    <li className={`reason link-${link.kind}`}>
+      <span className="duo"><Portrait monster={a.monster} size={56} /><span className="arrow" aria-hidden="true" /><Portrait monster={b.monster} size={56} /></span>
+      <p><Rich text={link.text} /></p>
+      {link.but && <p className="warn"><Rich text={link.but} /></p>}
+      <small>{proofs.map(({ who, skill }) => skill && <Proof key={who.key} who={who} skill={skill} />)}</small>
+    </li>
+  );
+};
+const linkKey = ({ link, a, b }: Found) => `${link.kind}${a.key}${b.key}`;
 
 /** Coach : pourquoi mes monstres vont ensemble, ce que ceux d'en face me feront, qui bannir et quoi répondre. */
 export const Coach = ({ team, pool, book, bestiary, add }: { team: Piece[]; pool: Piece[]; book: SkillBook; bestiary: Bestiary; add: ((key: string) => void) | null }) => {
@@ -44,7 +59,14 @@ export const Coach = ({ team, pool, book, bestiary, add }: { team: Piece[]; pool
 
   const good = synergies(team);
   const dangers = threats(team, against.length ? against : cited);
-  const ban = against.length ? banAdvice(dangers) : null;
+  const everybody = [...everyone.values()];
+  const duos = findLinks('duo', team, team);
+  const clashes = findLinks('clash', team, team);
+  // Sans adversaire choisi : tous les contres connus de l'équipe.
+  const countered = findLinks('counter', against.length ? against : everybody, team);
+  const beaten = findLinks('counter', team, against);
+  const inPool = findLinks('counter', pool, against).filter((f) => !beaten.some((o) => o.b === f.b && o.a.monster.name === f.a.monster.name));
+  const ban = against.length ? banAdvice(dangers, countered.map((f) => ({ by: f.a, text: `Contre ${f.b.monster.name}` }))) : null;
   const theirs = synergies(against, 3);
 
   const note = (p: Piece) => NOTES[`${p.monster.name}/${p.monster.element}`];
@@ -75,9 +97,11 @@ export const Coach = ({ team, pool, book, bestiary, add }: { team: Piece[]; pool
       {team.length > 1 && (
         <>
           <h2>Pourquoi ça marche ensemble</h2>
-          {good.length > 0 ? <ul className="coach">{good.map((r) => <Pair key={`${r.rule}${r.from.key}${r.to.key}`} reason={r} />)}</ul> : <p className="notice">Je ne vois pas de lien direct entre leurs compétences.</p>}
+          {good.length + duos.length > 0 ? <ul className="coach">{duos.map((f) => <LinkCard key={linkKey(f)} found={f} />)}{good.map((r) => <Pair key={`${r.rule}${r.from.key}${r.to.key}`} reason={r} />)}</ul> : <p className="notice">Je ne vois pas de lien direct entre leurs compétences.</p>}
         </>
       )}
+
+      {clashes.length > 0 && <><h2>Ils se gênent</h2><ul className="coach">{clashes.map((f) => <LinkCard key={linkKey(f)} found={f} />)}</ul></>}
 
       {special.length > 0 && <><h2>À savoir sur tes monstres</h2><ul className="coach">{special.map((p) => <Note key={p.key} who={p} side="mine" />)}</ul></>}
 
@@ -99,6 +123,15 @@ export const Coach = ({ team, pool, book, bestiary, add }: { team: Piece[]; pool
       {ban && (
         <div className="ban"><Portrait monster={ban.piece.monster} size={72} /><p><b>À bannir : {ban.piece.monster.name}</b><br />{ban.reasons.join(' · ')}</p></div>
       )}
+      {beaten.length > 0 && <><h2>Tu les contres</h2><ul className="coach">{beaten.map((f) => <LinkCard key={linkKey(f)} found={f} />)}</ul></>}
+      {inPool.length > 0 && (
+        <>
+          <h2>Tu peux les contrer avec</h2>
+          <ul className="coach">{inPool.slice(0, 4).map((f) => <LinkCard key={linkKey(f)} found={f} />)}</ul>
+          {add && <div className="chips">{[...new Set(inPool.slice(0, 4).map((f) => f.a))].map((p) => <button key={p.key} type="button" onClick={() => add(p.key)}><Portrait monster={p.monster} size={32} />Prendre {p.monster.name}</button>)}</div>}
+        </>
+      )}
+      {countered.length > 0 && <><h2>{against.length ? 'Ils te contrent' : 'Qui contre ton équipe'}</h2><ul className="coach">{countered.slice(0, 8).map((f) => <LinkCard key={linkKey(f)} found={f} />)}</ul></>}
       {theirs.length > 0 && <><h2>Pourquoi ils jouent ça</h2><ul className="coach">{theirs.map((r) => <Pair key={`${r.rule}${r.from.key}${r.to.key}`} reason={r} />)}</ul></>}
       <h2>{against.length ? 'Ce qui va te gêner' : 'À surveiller en face'}</h2>
       {dangers.length > 0 ? <ul className="coach">{theirSpecial.map((p) => <Note key={p.key} who={p} side="theirs" />)}{dangers.map((t) => <Danger key={t.rule} threat={t} />)}</ul> : <p className="notice">Aucun problème repéré dans leurs compétences. Ça ne garantit pas la victoire.</p>}
