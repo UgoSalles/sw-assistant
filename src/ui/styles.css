@@ -258,3 +258,8 @@ h4 { margin: 14px 0 6px; font-size: 14px; color: var(--soft); }
 .needs thead th { color: var(--text); font-weight: 600; }
 .needs thead th:not(:first-child), .needs td { text-align: right; padding-left: 14px; }
 .needs { max-width: 680px; }
+.pips.arena { color: #7fc8f5; }
+.improve { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.improve h4 { margin: 12px 0 4px; }
+.improve li { flex-wrap: nowrap; gap: 12px; padding: 6px 0; }
+.improve .rune-icon { transform: scale(.75); margin: -7px; }

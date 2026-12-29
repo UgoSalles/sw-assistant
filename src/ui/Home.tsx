@@ -7,6 +7,7 @@ import { readSettings, saveAccount, type Snapshot } from '../storage/db';
 import { fetchAccount } from '../storage/remote';
 import { Advice } from './Advice';
 import type { Tab } from './App';
+import { Since } from './Since';
 
 const STALE_DAYS = 7;
 const formatDate = (iso: string) => new Date(iso).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
@@ -94,10 +95,11 @@ export const Home = ({ snapshots, bestiary, open }: Props) => {
         </label>
       </div>
       <div role="status">{message && <p className={message.bad ? 'notice bad' : 'notice'}>{message.text}</p>}</div>
+      {now && before && <Since now={now} before={before} bestiary={bestiary} />}
       <Advice account={now?.account} bestiary={bestiary} open={open} />
       {diff && before && (
         <section>
-          <h2>Depuis le {formatDate(before.exportedAt)}</h2>
+          <h2>Tout le détail des changements</h2>
           <ChangeGroup title="Monstres" changes={diff.units} label={unitName} />
           <ChangeGroup title="Runes" changes={diff.runes} label={runeName} />
           <ChangeGroup title="Artéfacts" changes={diff.artifacts} label={(a) => `Artéfact ${a.type === 1 ? "d'attribut" : 'de type'} +${a.level}`} />

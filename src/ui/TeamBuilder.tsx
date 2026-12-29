@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Build, Goal, Target } from '../engine/optimizer';
+import { planKey, type SavedPlan } from '../engine/since';
 import { reservedRunes } from '../engine/state';
 import { buildStats } from '../engine/stats';
 import { FOUR_SETS, isStrict, speedBonus, wishes, worn as wornBy } from '../engine/targets';
@@ -9,9 +10,10 @@ import type { Bestiary } from '../gamedata/monsters';
 import { setName, STAT_LABELS, type StatKey } from '../gamedata/runes';
 import { findMember, grown, growth, type Source, type Team } from '../gamedata/teams';
 import type { Account, Stats, Unit } from '../import/account';
-import { readLocks } from '../storage/db';
+import { readLocks, setNote } from '../storage/db';
 import type { Check } from '../engine/verdict';
 import type { Answer, Job } from '../worker/optimizer.worker';
+import { Improve } from './Improve';
 import { Portrait } from './Portrait';
 import { SetIcon } from './RuneIcon';
 import { SwapPlan } from './SwapPlan';
@@ -123,11 +125,15 @@ export const TeamBuilder = ({ account, bestiary, team, allowed = () => true, cho
       if ('error' in data) return setError(`Le calcul a échoué : ${data.error}`);
       setCheck(data.check);
       const found = new Map(free.map((t, i) => [t.unit.id, data.check.builds[i] ?? null]));
-      setBuilds(targets.map((t) => {
+      const done = targets.map((t) => {
         if (found.has(t.unit.id)) return found.get(t.unit.id)!;
         const { runes, artifacts } = worn(t.unit);
         return { unit: t.unit.id, runes, changes: 0, stats: buildStats(t.unit.base, runes, artifacts), missing: [] };
-      }));
+      });
+      setBuilds(done);
+      // Gardé pour voir, à l'export suivant, ce qui a été posé.
+      const wanted = done.flatMap((b) => (b ? [{ unit: b.unit, runes: b.runes.map((r) => r.id) }] : []));
+      void setNote(planKey(mode, team.id), done.some((b) => b?.changes) ? { title: team.title, arena: mode === 'arena', wanted } satisfies SavedPlan : null);
     };
     w.onerror = () => { w.terminate(); setBusy(false); setError('Le calcul a échoué.'); };
     w.postMessage({ runes: account.runes, teams: [{ targets: free, options: { locked: new Set(locked), maxChanges, ...(effort === 'few' && { spare: 0.02 }), ...(team.ordered && { turnOrder: turnBonus }) } }] } satisfies Job);
@@ -285,6 +291,7 @@ export const TeamBuilder = ({ account, bestiary, team, allowed = () => true, cho
                 );
               })}
             </div>
+            <Improve account={account} bestiary={bestiary} rows={builds.flatMap((b, i) => (b ? [{ unit: units.get(b.unit)!, runes: b.runes, artifacts: worn(units.get(b.unit)!).artifacts, goal: goalOf(i) }] : []))} />
             <p className="hint">Meilleur résultat trouvé avec tes runes à leur niveau actuel (estimé). Teste 30 combats pour connaître ton vrai temps et ta réussite.</p>
           </>
         )}
