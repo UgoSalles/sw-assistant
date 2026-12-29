@@ -65,8 +65,27 @@ Import, Inferath, World Arena, Cairos et conseils en ligne, essayés avec un vra
 
 ## Cairos
 
-- Six donjons, étages Abysses difficiles, 13 équipes. Écartées : Nécropole de mobi.gg (deux Raoq, doublon interdit), vidéos sans équipe lisible.
+- Six donjons, étages Abysses difficiles, 15 équipes et 6 variantes. Écartées : Nécropole de mobi.gg (deux Raoq, doublon interdit), vidéos sans équipe lisible.
 - Les numéros des dernières équipes de l'export (1901 à 2402) ne sont pas identifiés : non affichés. Une capture d'une dernière équipe avec son donjon suffirait.
+
+## Contenus PvE (`pve.ts` et `pve-*.ts`, relevé du 2026-12-29)
+
+| Contenu | Rythme | Équipes |
+|---|---|---|
+| Passage des dimensions, runes et Vestiges : Karzhan, Ellunia, Lumel, Khalderun, Sacreon, Inferath | 1 énergie toutes les 15 min, 1 000 au plus | Publiées : Inferath, runes d'Ellunia et de Lumel, Vestiges de Karzhan et de Lumel. Ailleurs, construites |
+| Raid dimensionnel | dimension différente chaque semaine | Aucune publiée |
+| Donjon de Cairos | aucun | Publiées |
+| Tribunal d'ascension : Normal et difficile, Hell (une fiche par étage) | le 15 du mois | Publiées ; Hell valable jusqu'au 15 janvier 2027 |
+| Challenge d'ascension : cinq Tours d'attribut, Tour céleste | jamais remis à zéro | Aucune publiée |
+| Temple du Chaos (le contenu « une fois par mois ») | une semaine dès le premier dimanche | Aucune lisible |
+| Rift des mondes, Raid des mondes | aucun | Publiées, anciennes |
+
+- Sans fiche : Boss des mondes, Rift dimensionnel, Salles, donjons secrets, scénario, donjons d'événement. Contenus de guilde : plus tard.
+- Seuils (`needs`) : ceux de la source, avec leur raison. Les vitesses de l'équipe de 16 s à la Crypte sont calculées (« estimé »).
+- Un remplaçant cité par un guide donne une variante (`swap`), sans le temps ni les victoires de l'équipe d'origine.
+- Équipes d'Ellunia et de Lumel, et une de Karzhan : 2025, avant l'équilibrage du 27 novembre 2026. La liste des monstres touchés n'est publiée qu'en image : non lue.
+- Non lu : vidéos YouTube (descriptions inaccessibles), équipes du Temple du Chaos et des Dragons sur Vortex Gaming (noms illisibles).
+- À refaire à la main : étages de Hell chaque 15 du mois, dates du Temple du Chaos chaque mois.
 
 ## Mises à jour
 
