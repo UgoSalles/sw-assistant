@@ -146,10 +146,37 @@ function trimExport(raw, exportedAt) {
   };
 }
 
+// mac/plugin/screens.mjs
+var SCREENS = [
+  { id: "dimension-arena", test: /dimensionarena/i },
+  { id: "dimension", test: /dimensionhole/i },
+  // connu : BattleDimensionHoleDungeonResult
+  { id: "temple", test: /chaostemple|templeofchaos/i },
+  // connu : BattleChaosTempleResult
+  { id: "rift", test: /bestclearrift|riftdungeon|riftofworlds/i },
+  // connu : GetBestClearRiftDungeon
+  { id: "tribunal", test: /trialtower|challengetower|toweroftrial/i },
+  // connu : BattleTrialTowerResult_v2
+  { id: "world-arena", test: /rtpvp/i },
+  // connu : BattleRTPvPStart
+  { id: "cairos", test: /dungeon.*(rank|record|clear|best|info|list)|(rank|record|clear|best).*dungeon/i }
+];
+var PRIVATE = /name|session|token|country|channel|guild|chat|message|email|device|(^|_)(uid|did|ip)$/i;
+var IDS = /^(opp_)?wizard_id$/;
+var clean = (value) => {
+  if (Array.isArray(value)) return value.map(clean);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).filter(([k]) => !PRIVATE.test(k) && !IDS.test(k)).map(([k, v]) => [k, clean(v)]));
+};
+var screenOf = (command, resp) => {
+  if (resp?.ret_code || Object.keys(resp ?? {}).filter((k) => !/^(command|ret_code|ts_val|tvalue.*|tzone|tzoffset|reqid|this_server_id)$/.test(k)).length === 0) return null;
+  return SCREENS.find((s) => s.test.test(command))?.id ?? null;
+};
+
 // mac/plugin/index.mjs
 var NAME = "SWAssistant";
 var DIR = process.env.SW_ASSISTANT_DIR || import_node_path.default.join(import_node_os.default.homedir(), "Library", "Application Support", "sw-assistant");
-var BATTLES = /* @__PURE__ */ new Set(["BattleDungeonResult", "BattleDungeonResult_V2", "BattleDimensionHoleDungeonResult", "BattleRiftDungeonResult"]);
+var BATTLES = /* @__PURE__ */ new Set(["BattleDungeonResult", "BattleDungeonResult_V2", "BattleDimensionHoleDungeonResult", "BattleDimensionHoleDungeonResult_V2", "BattleRiftDungeonResult", "BattleChaosTempleResult", "BattleTrialTowerResult_v2", "BattleRiftOfWorldsRaidResult"]);
 var SEND_DELAY = Number(process.env.SW_ASSISTANT_DELAY || 6e4);
 var values = (v) => Array.isArray(v) ? v : v && typeof v === "object" ? Object.values(v) : [];
 var readToken = () => new Promise((resolve) => {
@@ -178,10 +205,16 @@ var battleEntry = (req, resp) => ({
   at: (/* @__PURE__ */ new Date()).toISOString(),
   command: req.command,
   dungeon: req.dungeon_id ?? resp.dungeon_id ?? null,
-  stage: req.stage_id ?? resp.difficulty ?? req.difficulty ?? null,
-  win: resp.win_lose === 1,
+  stage: req.stage_id ?? req.floor_id ?? resp.difficulty ?? req.difficulty ?? null,
+  win: (resp.win_lose ?? req.win_lose) === 1,
   ms: req.clear_time ?? null,
-  team: values(resp.unit_list).map((u) => u.unit_master_id)
+  team: values(resp.unit_list).map((u) => u.unit_master_id),
+  units: values(resp.unit_list).map((u) => u.unit_id),
+  // Butin utile au tri : runes, artéfacts, meules et gemmes. Forme : fichier run-logger de SWEX.
+  drops: [
+    ...resp.reward?.crate?.rune ? [{ type: 8, info: clean(resp.reward.crate.rune) }] : [],
+    ...values(resp.changed_item_list).filter((i) => [8, 29, 73].includes(i?.type)).map((i) => ({ type: i.type, info: clean(i.info) }))
+  ]
 });
 var index_default = {
   defaultConfig: { enabled: true, sendToGithub: true, repo: "UgoSalles/sw-data" },
@@ -217,8 +250,29 @@ var index_default = {
     };
     proxy.on("HubUserLogin", (_req, resp) => saveProfile(resp));
     proxy.on("GuestLogin", (_req, resp) => saveProfile(resp));
+    const seen = {};
+    const seenScreens = /* @__PURE__ */ new Set();
+    const saveScreen = (req, resp) => {
+      const names = Object.keys(resp ?? {}).sort();
+      const isNew = !seen[req.command];
+      seen[req.command] = names;
+      const screen = screenOf(req.command, resp);
+      if (!isNew && !screen) return;
+      enqueue(async () => {
+        const dir = import_node_path.default.join(files(), "ecrans");
+        await writeAtomic(dir, "commandes.json", JSON.stringify(seen, null, 1));
+        if (!screen) return;
+        await writeAtomic(dir, `${screen}-${String(req.command).replace(/\W/g, "")}.json`, JSON.stringify({ at: (/* @__PURE__ */ new Date()).toISOString(), command: req.command, data: clean(resp) }));
+        if (seenScreens.has(screen)) return;
+        seenScreens.add(screen);
+        await (0, import_promises.appendFile)(import_node_path.default.join(DIR, "ecrans"), `${screen}
+`);
+      });
+    };
     proxy.on("apiCommand", (req, resp) => {
-      if (!settings().enabled || !BATTLES.has(req.command)) return;
+      if (!settings().enabled || !req?.command) return;
+      if (!/login|wizarddata/i.test(req.command)) saveScreen(req, resp);
+      if (!BATTLES.has(req.command)) return;
       const line = `${JSON.stringify(battleEntry(req, resp))}
 `;
       enqueue(async () => {

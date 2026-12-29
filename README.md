@@ -21,7 +21,7 @@ sw-assistant/mac/construire.sh
 
 ## Chaque jour
 
-Fermer le jeu, ouvrir l'appli, cliquer sur « Mettre à jour mon compte », puis se connecter au jeu. Pour enregistrer les chronos : « Mesurer mes combats ».
+Fermer le jeu, ouvrir l'appli, cliquer sur « Mettre à jour mon compte », puis se connecter au jeu. L'appli reste à l'écoute (écrans ouverts, combats) jusqu'à « Terminer » ou la fermeture du jeu.
 
 Le réseau est remis comme avant, même après une erreur. Après un arrêt brutal du Mac, il est réparé au lancement suivant.
 

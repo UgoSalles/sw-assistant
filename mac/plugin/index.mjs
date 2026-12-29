@@ -5,11 +5,12 @@ import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises
 import os from 'node:os';
 import path from 'node:path';
 import { trimExport } from '../../src/import/trim.mjs';
+import { clean, screenOf } from './screens.mjs';
 
 const NAME = 'SWAssistant';
 /** État technique lu par le lanceur ; les fichiers utiles vont dans le dossier choisi dans SWEX. */
 const DIR = process.env.SW_ASSISTANT_DIR || path.join(os.homedir(), 'Library', 'Application Support', 'sw-assistant');
-const BATTLES = new Set(['BattleDungeonResult', 'BattleDungeonResult_V2', 'BattleDimensionHoleDungeonResult', 'BattleRiftDungeonResult']);
+const BATTLES = new Set(['BattleDungeonResult', 'BattleDungeonResult_V2', 'BattleDimensionHoleDungeonResult', 'BattleDimensionHoleDungeonResult_V2', 'BattleRiftDungeonResult', 'BattleChaosTempleResult', 'BattleTrialTowerResult_v2', 'BattleRiftOfWorldsRaidResult']);
 const SEND_DELAY = Number(process.env.SW_ASSISTANT_DELAY || 60_000);
 
 const values = (v) => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.values(v) : []);
@@ -46,10 +47,16 @@ export const battleEntry = (req, resp) => ({
   at: new Date().toISOString(),
   command: req.command,
   dungeon: req.dungeon_id ?? resp.dungeon_id ?? null,
-  stage: req.stage_id ?? resp.difficulty ?? req.difficulty ?? null,
-  win: resp.win_lose === 1,
+  stage: req.stage_id ?? req.floor_id ?? resp.difficulty ?? req.difficulty ?? null,
+  win: (resp.win_lose ?? req.win_lose) === 1,
   ms: req.clear_time ?? null,
   team: values(resp.unit_list).map((u) => u.unit_master_id),
+  units: values(resp.unit_list).map((u) => u.unit_id),
+  // Butin utile au tri : runes, artéfacts, meules et gemmes. Forme : fichier run-logger de SWEX.
+  drops: [
+    ...(resp.reward?.crate?.rune ? [{ type: 8, info: clean(resp.reward.crate.rune) }] : []),
+    ...values(resp.changed_item_list).filter((i) => [8, 29, 73].includes(i?.type)).map((i) => ({ type: i.type, info: clean(i.info) })),
+  ],
 });
 
 export default {
@@ -88,8 +95,30 @@ export default {
     proxy.on('HubUserLogin', (_req, resp) => saveProfile(resp));
     proxy.on('GuestLogin', (_req, resp) => saveProfile(resp));
 
+    // Noms des commandes vues et de leurs rubriques, jamais leur contenu : sert à reconnaître un écran inconnu.
+    const seen = {};
+    const seenScreens = new Set();
+    const saveScreen = (req, resp) => {
+      const names = Object.keys(resp ?? {}).sort();
+      const isNew = !seen[req.command];
+      seen[req.command] = names;
+      const screen = screenOf(req.command, resp);
+      if (!isNew && !screen) return;
+      enqueue(async () => {
+        const dir = path.join(files(), 'ecrans');
+        await writeAtomic(dir, 'commandes.json', JSON.stringify(seen, null, 1));
+        if (!screen) return;
+        await writeAtomic(dir, `${screen}-${String(req.command).replace(/\W/g, '')}.json`, JSON.stringify({ at: new Date().toISOString(), command: req.command, data: clean(resp) }));
+        if (seenScreens.has(screen)) return;
+        seenScreens.add(screen);
+        await appendFile(path.join(DIR, 'ecrans'), `${screen}\n`);
+      });
+    };
+
     proxy.on('apiCommand', (req, resp) => {
-      if (!settings().enabled || !BATTLES.has(req.command)) return;
+      if (!settings().enabled || !req?.command) return;
+      if (!/login|wizarddata/i.test(req.command)) saveScreen(req, resp);
+      if (!BATTLES.has(req.command)) return;
       const line = `${JSON.stringify(battleEntry(req, resp))}\n`;
       enqueue(async () => {
         await appendFile(path.join(files(), 'combats.jsonl'), line, { mode: 0o600 });

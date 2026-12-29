@@ -49,6 +49,17 @@ it('note un combat d’Inferath au millième et l’envoie', async () => {
   expect(JSON.parse(readFileSync(path.join(files, 'combats.jsonl'), 'utf8'))).toMatchObject({ dungeon: 9999, stage: 5, win: true, ms: 47123, team: [11012] });
 });
 
+it('garde un écran ouvert sans nom ni identifiant, et l’annonce une seule fois', async () => {
+  const answer = { ret_code: 0, trial_tower_info: [{ wizard_id: 77, wizard_name: 'PSEUDO', floor: 42 }] };
+  handlers.apiCommand!({ command: 'GetTrialTowerInfo', session_key: 'S' }, answer);
+  handlers.apiCommand!({ command: 'GetTrialTowerInfo', session_key: 'S' }, answer);
+  handlers.apiCommand!({ command: 'GetTrialTowerInfo' }, { ret_code: 5 });
+  await vi.waitFor(() => expect(readFileSync(path.join(dir, 'ecrans'), 'utf8')).toBe('dimension\ntribunal\n'));
+  const kept = readFileSync(path.join(files, 'ecrans', 'tribunal-GetTrialTowerInfo.json'), 'utf8');
+  expect(JSON.parse(kept).data).toEqual({ ret_code: 0, trial_tower_info: [{ floor: 42 }] });
+  await vi.waitFor(() => expect(readFileSync(path.join(files, 'ecrans', 'commandes.json'), 'utf8')).toContain('trial_tower_info'));
+});
+
 it('signale un export incomplet sans écrire', () => {
   handlers.HubUserLogin!({}, { ...rawExport(), building_list: undefined });
   expect(logs.at(-1)).toContain('incomplet');

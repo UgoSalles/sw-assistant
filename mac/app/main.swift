@@ -11,13 +11,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKU
   private var input: Pipe?
   private var files = ""
   private var received = false
-  private var measuring = false
+  /// Export reçu, la mise à jour reste à l'écoute des écrans ouverts et des combats.
+  private var listening = false
   private var lastLine = ""
   private var quitting = false
   private var started = false
 
   private let updateItem = NSToolbarItem(itemIdentifier: .init("maj"))
-  private let battleItem = NSToolbarItem(itemIdentifier: .init("combats"))
 
   func applicationDidFinishLaunching(_ note: Notification) {
     buildMenu()
@@ -38,11 +38,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKU
     window.setFrameAutosaveName("principale")
 
     setUp(updateItem, "Mettre à jour mon compte", "arrow.clockwise", #selector(update))
-    setUp(battleItem, "Mesurer mes combats", "stopwatch", #selector(measure))
     let toolbar = NSToolbar(identifier: "principale")
     toolbar.delegate = self
     toolbar.displayMode = .iconAndLabel
     window.toolbar = toolbar
+    NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(appClosed), name: NSWorkspace.didTerminateApplicationNotification, object: nil)
     window.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
     web.load(URLRequest(url: home))
@@ -61,15 +61,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKU
 
   // MARK: Mise à jour du compte
 
-  @objc private func update() { start([]) }
+  @objc private func update() { if listening { stopListening() } else { start(["--ecoute"]) } }
 
-  @objc private func measure() {
-    if measuring {
-      battleItem.isEnabled = false
-      input?.fileHandleForWriting.write(Data("\n".utf8))
-    } else {
-      start(["--combats"])
-    }
+  private func stopListening() {
+    guard listening else { return }
+    listening = false
+    updateItem.isEnabled = false
+    say("Je remets le réseau comme avant…")
+    input?.fileHandleForWriting.write(Data("\n".utf8))
+  }
+
+  /// Fermer le jeu termine aussi la mise à jour.
+  @objc private func appClosed(_ note: Notification) {
+    let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+    if app?.bundleIdentifier?.hasPrefix("com.com2us.smon") == true { stopListening() }
+  }
+
+  /// Prévient la page : « debut », « ecran » ou « fin ».
+  private func tellPage(_ kind: String, _ value: String = "") {
+    web.callAsyncJavaScript("window.capture?.(kind, value)", arguments: ["kind": kind, "value": value], in: nil, in: .page)
   }
 
   private func start(_ arguments: [String]) {
@@ -91,7 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKU
       DispatchQueue.main.async {
         pending.append(data)
         while let end = pending.firstIndex(of: 10) {
-          self.read(String(decoding: pending[pending.startIndex..<end], as: UTF8.self), battles: !arguments.isEmpty)
+          self.read(String(decoding: pending[pending.startIndex..<end], as: UTF8.self), listen: arguments.contains("--ecoute"))
           pending = Data(pending[pending.index(after: end)...])
         }
       }
@@ -108,21 +118,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKU
     job = process
     input = stdin
     updateItem.isEnabled = false
-    battleItem.isEnabled = false
   }
 
   /// Les lignes « @… » sont pour l'appli, les autres pour ugo.
-  private func read(_ line: String, battles: Bool) {
+  private func read(_ line: String, listen: Bool) {
     if line.hasPrefix("@dossier ") {
       files = String(line.dropFirst(9))
     } else if line == "@recu" {
       received = true
       importAccount()
-      if battles {
-        measuring = true
-        battleItem.isEnabled = true
-        battleItem.label = "J'ai fini mes combats"
+      if listen {
+        listening = true
+        updateItem.isEnabled = true
+        updateItem.label = "Terminer"
+        tellPage("debut")
       }
+    } else if line.hasPrefix("@ecran ") {
+      tellPage("ecran", String(line.dropFirst(7)))
     } else {
       lastLine = line
       say(line)
@@ -158,16 +170,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKU
     box.informativeText = "Le jeu va s'ouvrir. L'assistant verra ce que tu as changé et refera ses conseils."
     box.addButton(withTitle: "Mettre à jour")
     box.addButton(withTitle: "Plus tard")
-    box.beginSheetModal(for: window) { if $0 == .alertFirstButtonReturn { self.start([]) } }
+    box.beginSheetModal(for: window) { if $0 == .alertFirstButtonReturn { self.start(["--ecoute"]) } }
   }
 
   private func finish(_ status: Int32) {
     job = nil
     input = nil
-    measuring = false
+    listening = false
     updateItem.isEnabled = true
-    battleItem.isEnabled = true
-    battleItem.label = "Mesurer mes combats"
+    updateItem.label = "Mettre à jour mon compte"
+    tellPage("fin")
     if received { importBattles() }
     if quitting { return NSApp.reply(toApplicationShouldTerminate: true) }
     if status != 0 { alert(lastLine) } else if received { say("Compte mis à jour. Réseau rétabli.") }
@@ -221,11 +233,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKU
   }
 
   func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-    [.flexibleSpace, updateItem.itemIdentifier, battleItem.itemIdentifier]
+    [.flexibleSpace, updateItem.itemIdentifier]
   }
   func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { toolbarDefaultItemIdentifiers(toolbar) }
   func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
-    id == updateItem.itemIdentifier ? updateItem : id == battleItem.itemIdentifier ? battleItem : nil
+    id == updateItem.itemIdentifier ? updateItem : nil
   }
 
   private func buildMenu() {

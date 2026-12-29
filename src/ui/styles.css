@@ -263,3 +263,17 @@ h4 { margin: 14px 0 6px; font-size: 14px; color: var(--soft); }
 .improve h4 { margin: 12px 0 4px; }
 .improve li { flex-wrap: nowrap; gap: 12px; padding: 6px 0; }
 .improve .rune-icon { transform: scale(.75); margin: -7px; }
+.craft { background: var(--panel); border-radius: 12px; padding: 16px; margin: 12px 0; }
+.craft.best { outline: 2px solid var(--gold, #e8b84a); }
+.craft header { display: flex; gap: 16px; align-items: center; }
+.craft header b { font-size: 18px; }
+.craft small { display: block; }
+.craft ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.craft li { display: flex; gap: 12px; align-items: center; }
+.capture { border: 2px solid var(--gold); border-radius: 14px; padding: 4px 18px 14px; margin-bottom: 28px; }
+.capture h2 { margin-top: 14px; }
+.capture ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.capture li { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 10px; background: var(--panel); }
+.capture li small { display: block; }
+.capture .tick { flex: none; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); display: grid; place-items: center; font-size: 22px; }
+.capture .done .tick { background: #2e6b45; border-color: #2e6b45; }

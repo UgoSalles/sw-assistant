@@ -4,7 +4,7 @@ import { optimizeTeam, type Build, type Options, type Target } from './optimizer
 import { buildStats } from './stats';
 import { worth } from './worth';
 
-export interface Context { id: string; name: string; targets: Target[]; runes: Rune[]; options: Options }
+export interface Context { id: string; name: string; targets: Target[]; runes: Rune[]; options: Options; /** Garder l'équipement porté : on n'essaie d'abord que les runes libres du même set. */ fixed?: boolean }
 export interface Use { context: string; contextId: string; unit: number; gain: number; before: Stats; after: Stats; replaced: Rune; subs: number[] }
 export interface Craft { set: number; slot: number; main: number; subs: number[]; total: number; uses: Use[] }
 
@@ -60,16 +60,32 @@ export const rankCrafts = (all: ReturnType<typeof craftUses>): Craft[] => {
     const craft = crafts.get(key) ?? { set: use.set, slot: use.slot, main: use.main, subs: use.subs, total: 0, uses: [] };
     if (!craft.uses.some((u) => u.contextId === use.contextId)) {
       // Les sous-statistiques sont celles du premier monstre : on ne compte donc un autre usage que s'il veut presque les mêmes.
-      if (use.subs.filter((s) => craft.subs.includes(s)).length >= 3) { craft.uses.push(use); craft.total += use.gain; }
+      // Le même monstre dans un autre contenu compte peu : c'est la même place à améliorer, déjà comptée.
+      if (use.subs.filter((s) => craft.subs.includes(s)).length >= 3) { craft.total += use.gain * (craft.uses.some((u) => u.unit === use.unit) ? 0.1 : 1); craft.uses.push(use); }
     }
     crafts.set(key, craft);
   }
   return [...crafts.values()].sort((a, b) => b.total - a.total);
 };
 
+const wornBuild = (target: Target, all: Rune[]): Build => {
+  let runes = all.filter((r) => r.unit === target.unit.id);
+  const free = all.filter((r) => r.unit === null);
+  const note = (list: Rune[]) => worth(target.goal, buildStats(target.unit.base, list, target.artifacts).total);
+  const reached = meets(target, runes, buildStats(target.unit.base, runes, target.artifacts).total);
+  for (const slot of [1, 2, 3, 4, 5, 6]) {
+    const worn = runes.find((r) => r.slot === slot);
+    if (!worn) continue;
+    const swaps = free.filter((r) => r.slot === slot && r.set === worn.set).map((r) => runes.map((x) => (x === worn ? r : x)))
+      .filter((list) => !reached || meets(target, list, buildStats(target.unit.base, list, target.artifacts).total));
+    runes = [runes, ...swaps].reduce((a, b) => (note(b) > note(a) ? b : a));
+  }
+  return { unit: target.unit.id, runes, changes: 0, stats: buildStats(target.unit.base, runes, target.artifacts), missing: [] };
+};
+
 export const planCrafts = (contexts: Context[], progress: (done: number) => void = () => undefined) => {
   const uses = contexts.flatMap((context, i) => {
-    const found = craftUses(context, optimizeTeam(context.targets, context.runes, context.options));
+    const found = craftUses(context, context.fixed ? context.targets.map((t) => wornBuild(t, context.runes)) : optimizeTeam(context.targets, context.runes, context.options));
     progress(i + 1);
     return found;
   });

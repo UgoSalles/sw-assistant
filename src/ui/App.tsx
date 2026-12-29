@@ -8,6 +8,7 @@ import { Monsters } from './Monsters';
 import { Events } from './Events';
 import { Pve } from './Pve';
 import { Pvp } from './Pvp';
+import { CaptureGuide } from './CaptureGuide';
 import { Runes } from './Runes';
 import { SettingsView } from './SettingsView';
 
@@ -50,6 +51,7 @@ export const App = () => {
         ))}
       </nav>
       <main>
+        <CaptureGuide />
         {error && <p className="notice bad" role="alert">{error}</p>}
         {!error && (!snapshots || !bestiary) && <p className="empty">Chargement…</p>}
         {snapshots && bestiary && (

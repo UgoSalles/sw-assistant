@@ -58,9 +58,22 @@ it.concurrent('met à jour puis coupe le proxy', async () => {
 
 it.concurrent('rend un proxy qui existait déjà', async () => {
   const mac = await fakeMac('Yes', 'proxy.bureau', '3128', EXPORT);
-  expect((await run(mac.env, ['--combats'])).status).toBe(0);
+  expect((await run(mac.env, ['--ecoute'])).status).toBe(0);
   expect(mac.state()).toEqual(['Yes', 'proxy.bureau', '3128']);
 });
+
+it.concurrent('reste à l’écoute, annonce les écrans ouverts, puis s’arrête à la demande', async () => {
+  const mac = await fakeMac('No', '', '0', `${EXPORT} setTimeout(() => fs.appendFileSync(D + '/ecrans', 'tribunal\\n'), 2500);`);
+  const child = spawn('bash', [LAUNCHER, '--ecoute'], { env: mac.env, timeout: 20_000 });
+  let out = '';
+  child.stdout.on('data', (chunk) => { out += chunk; });
+  const done = new Promise<number | null>((resolve) => child.on('close', resolve));
+  await vi.waitFor(() => expect(out).toContain('@ecran tribunal\n'), 12_000);
+  expect(mac.state()[0]).toBe('Yes');
+  child.stdin.end('\n');
+  expect(await done).toBe(0);
+  expect(mac.state()[0]).toBe('No');
+}, 20_000);
 
 it.concurrent('rétablit le réseau si SWEX plante ou si rien n’arrive', async () => {
   const crash = await fakeMac('No', '', '0', 'setTimeout(() => process.exit(1), 1000);');

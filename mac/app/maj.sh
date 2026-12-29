@@ -1,6 +1,6 @@
 #!/bin/bash
 # Récupère le compte Summoners War, puis remet le réseau du Mac exactement comme avant.
-# Lancé par l'appli Mac. Avec « --combats », reste ouvert pour mesurer les combats.
+# Lancé par l'appli Mac. Avec « --ecoute », reste ouvert pour noter les écrans ouverts et les combats.
 # Les lignes qui commencent par « @ » sont lues par l'appli.
 set -u
 
@@ -104,6 +104,7 @@ printf '%s\n%s\n%s\n%s\n' "$service" "$(field Enabled)" "$(field Server)" "$(fie
 
 marker="$DIR/debut"
 : > "$marker"
+rm -f "$DIR/ecrans"
 
 say "J'ouvre SWEX."
 autostart=1 port="$PORT" "$SWEX" >/dev/null 2>&1 &
@@ -140,11 +141,25 @@ case "$(cat "$DIR/status")" in
 esac
 say "@recu"
 
-if [ "${1:-}" = "--combats" ]; then
-  say "Je mesure tes combats. Clique sur « J'ai fini mes combats » à la fin."
-  read -r _
-  say "J'envoie les derniers combats (une minute)."
-  sleep "${SW_ASSISTANT_FLUSH:-65}" &
+# Reste à l'écoute : les écrans ouverts et les combats sont notés jusqu'à ce que l'appli envoie une ligne
+# (« Terminer », ou jeu fermé). Sans personne au bout, « read » échoue et on rétablit le réseau.
+if [ "${1:-}" = "--ecoute" ]; then
+  say "Joue ou ouvre les écrans de la liste. Clique sur « Terminer » à la fin."
+  done_lines=0
+  rm -f "$DIR/fini"
+  # Lecture à part : avec le bash 3.2 de macOS, « read -t » ne distingue pas l'attente de la fin.
+  exec 3<&0
+  { read -r _; : > "$DIR/fini"; } <&3 &
+  while [ ! -e "$DIR/fini" ]; do
+    if [ -f "$DIR/ecrans" ]; then
+      while read -r screen; do say "@ecran $screen"; done < <(tail -n "+$((done_lines + 1))" "$DIR/ecrans")
+      done_lines=$(($(wc -l < "$DIR/ecrans")))
+    fi
+    kill -0 "$SWEX_PID" 2>/dev/null || { say "SWEX a été fermé."; break; }
+    sleep 1
+  done
+  # Laisse le plugin écrire la dernière réponse.
+  sleep "${SW_ASSISTANT_FLUSH:-3}" &
   wait $!
 fi
 exit 0
