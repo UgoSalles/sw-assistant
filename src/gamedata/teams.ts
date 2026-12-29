@@ -1,9 +1,13 @@
 import type { Goal } from '../engine/optimizer';
 import type { Unit } from '../import/account';
 import type { Bestiary, Element } from './monsters';
+import type { StatKey } from './runes';
 
 export type Confidence = 'mesuré' | 'guide' | 'estimé';
 export interface Source { label: string; url: string; date: string; confidence: Confidence }
+
+/** Seuil demandé sur la fiche du monstre (statistiques de base et équipement), et sa raison en une phrase. « max » : seulement pour la vitesse. */
+export interface Need { stat: StatKey; min?: number; max?: number; why: string }
 
 /** Monstre d'une équipe publiée. « master » sert à lire les compétences, la recherche dans le compte se fait par nom et élément. */
 export interface Member {
@@ -23,6 +27,8 @@ export interface Member {
   spd?: number;
   acc?: number;
   cr?: number;
+  /** Seuils mini et maxi avec leur raison. Complète ou remplace spd, acc et cr. */
+  needs?: Need[];
   /** Deuxième éveil demandé par la source. */
   second?: boolean;
   origin?: string;
@@ -37,6 +43,10 @@ export interface Team {
   leader?: number;
   time?: string;
   success?: string;
+  /** Temps moyen publié, en secondes. Sert à choisir l'équipe conseillée. */
+  seconds?: number;
+  /** Combats publiés : [gagnés, joués]. Sans ce chiffre, la fiabilité n'est pas prouvée. */
+  wins?: [won: number, fought: number];
   note?: string;
   source: Source;
 }

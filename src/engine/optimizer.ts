@@ -22,6 +22,8 @@ export interface Options {
   maxChanges: number | null;
   /** Équipe donnée dans l'ordre de tour : bonus de vitesse du combat, en part de la vitesse de base. */
   turnOrder?: number;
+  /** Part de l'objectif qu'on accepte de perdre pour éviter un échange (0,01 = 1 %). */
+  spare?: number;
 }
 
 export interface Build {
@@ -205,6 +207,29 @@ export const optimizeUnit = (target: Target, runes: Rune[], options: Options): B
     }
   }
 
+  // Moins d'échanges : remet la rune déjà portée quand elle fait presque aussi bien.
+  if (options.spare) {
+    const floor = best.value * (1 - options.spare);
+    const current: Rune[] = [...best.runes];
+    const own = usable.filter((r) => r.unit === id);
+    for (let again = true; again;) {
+      again = false;
+      let pick: { slot: number; rune: Rune; value: number } | null = null;
+      for (const rune of own) {
+        const slot = rune.slot - 1;
+        if (current[slot] === rune) continue;
+        const trial = current.map((r, i) => (i === slot ? rune : r));
+        if (!valid(trial)) continue;
+        trial.forEach((r) => add(r, 1));
+        const result = evaluate();
+        trial.forEach((r) => add(r, -1));
+        if (result.gap <= best.gap + 1e-9 && result.value >= floor && result.value > (pick?.value ?? 0)) pick = { slot, rune, value: result.value };
+      }
+      if (pick) { current[pick.slot] = pick.rune; again = true; }
+    }
+    best = { ...best, runes: current };
+  }
+
   const final = best.runes;
   const result = buildStats(base, final, target.artifacts);
   return {
@@ -230,7 +255,8 @@ export const optimizeTeam = (targets: Target[], runes: Rune[], options: Options)
   let before: { spd: number; target: Target } | null = null;
   return targets.map((target, i) => {
     const maxSpd = order !== undefined && before ? Math.floor(before.spd + shift(before.target, target)) : undefined;
-    const build = optimizeUnit({ ...target, min: { ...target.min, ...(least[i] && { spd: least[i] }) }, ...(maxSpd && { maxSpd }) }, runes.filter((r) => !used.has(r.id)), options);
+    const limit = Math.min(maxSpd ?? Infinity, target.maxSpd ?? Infinity);
+    const build = optimizeUnit({ ...target, min: { ...target.min, ...(least[i] && { spd: least[i] }) }, ...(limit < Infinity && { maxSpd: limit }) }, runes.filter((r) => !used.has(r.id)), options);
     build?.runes.forEach((r) => used.add(r.id));
     before = build ? { spd: build.stats.total.spd, target } : null;
     return build;

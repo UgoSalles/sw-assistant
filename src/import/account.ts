@@ -88,6 +88,19 @@ export interface Account {
   decks?: Deck[];
   recent?: Deck[];
   siege?: Deck[];
+  /** Monstres de la défense d'arène. */
+  defense?: number[];
+  /** Favoris du mode World Arena. */
+  favorites?: number[];
+  /** Compteurs au moment de l'export : [actuel, maximum]. */
+  agenda?: Agenda;
+}
+
+export interface Agenda {
+  energy: [number, number] | null;
+  arena: [number, number] | null;
+  dimension: [number, number] | null;
+  dimensionArena: { invitations: number; battles: number; scrolls: number; ends: string | null } | null;
 }
 
 /** Accepte l'export complet de SWEX ou le fichier déjà allégé par le plugin. */

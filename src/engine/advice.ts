@@ -1,7 +1,6 @@
 import { CITED } from '../gamedata/arena';
-import { CAIROS } from '../gamedata/cairos';
 import type { Bestiary } from '../gamedata/monsters';
-import { INFERATH } from '../gamedata/inferath';
+import { PVE } from '../gamedata/pve';
 import { findMember, growth, type Member, type Team } from '../gamedata/teams';
 import type { Account, Rune, Unit } from '../import/account';
 import { runeEfficiency } from './stats';
@@ -9,10 +8,7 @@ import { runeEfficiency } from './stats';
 export interface News { title: string; url: string; date: string; balance: boolean }
 
 /** Contenus pour lesquels l'appli connaît une équipe publiée. */
-const CONTENTS: { id: string; name: string; tab: 'inferath' | 'cairos'; icon?: string; teams: Team[] }[] = [
-  { id: 'inferath', name: 'Inferath', tab: 'inferath', teams: [INFERATH.team] },
-  ...CAIROS.map((d) => ({ id: d.id, name: d.name, tab: 'cairos' as const, icon: d.icon, teams: d.teams })),
-];
+const CONTENTS = PVE.filter((c) => c.teams.length > 0);
 
 export interface Growing { unit: Unit; member: Member; todo: string[] }
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { contentProgress, monstersToFinish, runesToUpgrade, type News } from '../engine/advice';
-import { CAIROS } from '../gamedata/cairos';
+import { PVE } from '../gamedata/pve';
 import { loadKits, type Kits } from '../gamedata/kits';
 import type { Bestiary } from '../gamedata/monsters';
 import { grown } from '../gamedata/teams';
@@ -24,7 +24,7 @@ export const Advice = ({ account, bestiary, open }: { account: Account | undefin
   const runeCount = (id: number) => account?.runes.filter((r) => r.unit === id).length ?? 0;
   const runes = useMemo(() => (account ? runesToUpgrade(account) : []), [account]);
   const balance = news?.items.find((n) => n.balance);
-  const outdated = balance ? CAIROS.filter((d) => d.teams.every((t) => t.source.date < balance.date.slice(0, t.source.date.length))) : [];
+  const outdated = balance ? PVE.filter((d) => d.teams.length > 0 && d.teams.every((t) => t.source.date < balance.date.slice(0, t.source.date.length))) : [];
 
   return (
     <>
@@ -40,7 +40,7 @@ export const Advice = ({ account, bestiary, open }: { account: Account | undefin
               <ul className="grid wide-tiles">
                 {list.map(({ content, team, growing, missing }) => (
                   <li key={content.id}>
-                    <button type="button" onClick={() => open(content.tab)}>
+                    <button type="button" onClick={() => open('pve')}>
                       {content.icon
                         ? <img src={`https://swarfarm.com/static/herders/images/dungeons/${content.icon}.png`} alt="" width={64} height={64} loading="lazy" />
                         : <Portrait monster={bestiary(team.members[0]!.master)} size={64} />}

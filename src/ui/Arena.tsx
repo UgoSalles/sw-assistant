@@ -145,7 +145,7 @@ export const Arena = ({ account, bestiary }: { account: Account; bestiary: Besti
           {leaders.length > 0 && <p>Leader possible : {leaders.map(({ f, text }) => `${name(f)} (${text})`).join(', ')}.</p>}
           <Coach team={playing.map(piece)} pool={fighters.filter((f) => f.runes === 6 && !picks.includes(f.unit.id)).map(piece)} book={book} bestiary={bestiary} add={team.length < SIZE ? (key) => toggle(Number(key)) : null} />
           {team.length === SIZE && !building && <div className="actions"><button type="button" className="primary" onClick={() => setBuilding(true)}>Améliorer leurs runes de World Arena</button></div>}
-          {building && team.length === SIZE && <TeamBuilder key={picks.join()} account={arena} bestiary={bestiary} team={custom} chosen={picks} />}
+          {building && team.length === SIZE && <TeamBuilder key={picks.join()} account={arena} bestiary={bestiary} team={custom} chosen={picks} mode="arena" />}
         </>
       )}
 

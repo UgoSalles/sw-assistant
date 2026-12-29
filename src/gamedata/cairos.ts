@@ -1,20 +1,19 @@
-import type { Source, Team } from './teams';
+import type { Content } from './content';
+import type { Source } from './teams';
 
 const [ENERGY, SWIFT, BLADE, RAGE, FOCUS, FATAL, VAMPIRE, VIOLENT, WILL, FIGHT] = [1, 3, 4, 5, 6, 8, 11, 13, 15, 19];
 const TRIPLE_FIGHT = [FIGHT, FIGHT, FIGHT];
 const starters = (page: string, date: string): Source => ({ label: 'SWStarters', url: `https://swstarters.com/guides/${page}/`, date, confidence: 'guide' });
 const mobi = (page: string, date: string): Source => ({ label: 'mobi.gg', url: `https://mobi.gg/en/tips/${page}/`, date, confidence: 'guide' });
 
-export interface Dungeon { id: string; name: string; icon: string; teams: Team[]; missing?: string }
-
 /** Relevé à la main le 2026-12-29. Étages Abysses difficiles : pas d'ami, pas de monstre en double. */
 export const CHECKED_AT = '2026-12-29';
-export const CAIROS: Dungeon[] = [
+export const CAIROS: Content[] = [
   {
-    id: 'giants', name: 'Géants', icon: 'giant_water',
+    id: 'giants', name: 'Géants', icon: 'giant_water', group: 'Donjon de Cairos', size: 5,
     teams: [
       {
-        id: 'giants-safe', title: 'Équipe sûre', leader: 0, time: '1 min 31 en moyenne', success: '30 sur 30', source: starters('summoners-war-giants-dragons-team', '2026-12-29'),
+        id: 'giants-safe', title: 'Équipe sûre', leader: 0, time: '1 min 31 en moyenne', seconds: 91, success: '30 sur 30', wins: [30, 30], source: starters('summoners-war-giants-dragons-team', '2026-12-29'),
         members: [
           { name: 'Teshar', element: 'Wind', master: 14513, goal: 'damage', sets: [RAGE, BLADE] },
           { name: 'Veromos', element: 'Dark', master: 19215, goal: 'speed', sets: [VIOLENT, FOCUS] },
@@ -24,7 +23,7 @@ export const CAIROS: Dungeon[] = [
         ],
       },
       {
-        id: 'giants-speed', title: 'Équipe rapide', ordered: true, leader: 0, time: '24 s en moyenne', success: '30 sur 30', source: starters('summoners-war-speed-giants-guide', '2026-12-29'),
+        id: 'giants-speed', title: 'Équipe rapide', ordered: true, leader: 0, time: '24 s en moyenne', seconds: 24, success: '30 sur 30', wins: [30, 30], source: starters('summoners-war-speed-giants-guide', '2026-12-29'),
         members: [
           { name: 'Frodo', also: 'Silver Tail', element: 'Water', master: 34311, goal: 'damage', sets: TRIPLE_FIGHT, dungeonSpd: 186, acc: 37 },
           { name: 'Julie', element: 'Water', master: 13911, goal: 'damage', sets: [FATAL, BLADE], dungeonSpd: 174 },
@@ -36,10 +35,10 @@ export const CAIROS: Dungeon[] = [
     ],
   },
   {
-    id: 'dragons', name: 'Dragons', icon: 'dragon_fire',
+    id: 'dragons', name: 'Dragons', icon: 'dragon_fire', group: 'Donjon de Cairos', size: 5,
     teams: [
       {
-        id: 'dragons-safe', title: 'Équipe sûre', leader: 0, time: '1 min 49 en moyenne', success: '30 sur 30', source: starters('summoners-war-giants-dragons-team', '2026-12-29'),
+        id: 'dragons-safe', title: 'Équipe sûre', leader: 0, time: '1 min 49 en moyenne', seconds: 109, success: '30 sur 30', wins: [30, 30], source: starters('summoners-war-giants-dragons-team', '2026-12-29'),
         members: [
           { name: 'Verdehile', element: 'Fire', master: 14712, goal: 'damage', sets: [VIOLENT, BLADE] },
           { name: 'Loren', element: 'Light', master: 19314, goal: 'speed', sets: [VIOLENT, FOCUS] },
@@ -49,7 +48,7 @@ export const CAIROS: Dungeon[] = [
         ],
       },
       {
-        id: 'dragons-easy-speed', title: 'Rapide, facile à runer', ordered: true, leader: 1, time: '53 s en moyenne sur 10 combats', source: starters('summoners-war-speed-dragons-guide', '2026-12'),
+        id: 'dragons-easy-speed', title: 'Rapide, facile à runer', ordered: true, leader: 1, time: '53 s en moyenne sur 10 combats', seconds: 53, source: starters('summoners-war-speed-dragons-guide', '2026-12'),
         members: [
           { name: 'Loren', element: 'Light', master: 19314, goal: 'speed', sets: [SWIFT], dungeonSpd: 247, acc: 75 },
           { name: 'Kyle', element: 'Water', master: 24811, goal: 'damage', sets: [RAGE, BLADE], dungeonSpd: 204 },
@@ -59,7 +58,7 @@ export const CAIROS: Dungeon[] = [
         ],
       },
       {
-        id: 'dragons-speed', title: 'La plus rapide', ordered: true, leader: 1, time: '21 s en moyenne sur 10 combats', source: starters('summoners-war-speed-dragons-guide', '2026-12'),
+        id: 'dragons-speed', title: 'La plus rapide', ordered: true, leader: 1, time: '21 s en moyenne sur 10 combats', seconds: 21, source: starters('summoners-war-speed-dragons-guide', '2026-12'),
         members: [
           { name: 'Julie', element: 'Water', master: 13911, goal: 'damage', sets: [RAGE], dungeonSpd: 192 },
           { name: 'Shaina', element: 'Fire', master: 21912, goal: 'damage', sets: [FIGHT, FIGHT], dungeonSpd: 183 },
@@ -71,10 +70,10 @@ export const CAIROS: Dungeon[] = [
     ],
   },
   {
-    id: 'necropolis', name: 'Nécropole', icon: 'lich_wind',
+    id: 'necropolis', name: 'Nécropole', icon: 'lich_wind', group: 'Donjon de Cairos', size: 5,
     teams: [
       {
-        id: 'necro-abigail', title: 'Équipe Abigail', ordered: true, leader: 0, success: '29 sur 30', source: starters('summoners-war-first-necro-team-guide', '2026-12-29'),
+        id: 'necro-abigail', title: 'Équipe Abigail', ordered: true, leader: 0, success: '29 sur 30', wins: [29, 30], source: starters('summoners-war-first-necro-team-guide', '2026-12-29'),
         members: [
           { name: 'Abigail', element: 'Water', master: 22911, goal: 'speed', sets: [VIOLENT], acc: 45 },
           { name: 'Seren', element: 'Dark', master: 12135, goal: 'speed', sets: [VIOLENT], acc: 45, second: true },
@@ -86,7 +85,7 @@ export const CAIROS: Dungeon[] = [
     ],
   },
   {
-    id: 'punisher', name: 'Crypte du punisseur', icon: 'ancient_punisher',
+    id: 'punisher', name: 'Crypte du punisseur', icon: 'ancient_punisher', group: 'Donjon de Cairos', size: 5,
     teams: [
       {
         id: 'punisher-first', title: 'Première équipe', leader: 4, note: 'Lente, d’après l’auteur.', source: starters('summoners-war-punishers-crypt-guide', '2026-12-24'),
@@ -121,7 +120,7 @@ export const CAIROS: Dungeon[] = [
     ],
   },
   {
-    id: 'spiritual', name: 'Royaume spirituel', icon: 'spiritual_realm', missing: 'Aucun temps ni taux de réussite publié pour ces équipes.',
+    id: 'spiritual', name: 'Royaume spirituel', icon: 'spiritual_realm', group: 'Donjon de Cairos', size: 5, missing: 'Aucun temps ni taux de réussite publié pour ces équipes.',
     teams: [
       {
         id: 'spiritual-farm', title: 'Équipe accessible', source: mobi('summoners-war-sr12-team', '2026-09-28'),
@@ -146,7 +145,7 @@ export const CAIROS: Dungeon[] = [
     ],
   },
   {
-    id: 'steel', name: 'Forteresse d’acier', icon: 'ancient_tormentor', missing: 'Aucun temps ni taux de réussite publié pour ces équipes.',
+    id: 'steel', name: 'Forteresse d’acier', icon: 'ancient_tormentor', group: 'Donjon de Cairos', size: 5, missing: 'Aucun temps ni taux de réussite publié pour ces équipes.',
     teams: [
       {
         id: 'steel-farm', title: 'Équipe accessible', source: mobi('summoners-war-sf12-team', '2026-07-28'),

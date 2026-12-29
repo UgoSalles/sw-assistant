@@ -6,13 +6,15 @@
 - Lecture seule : aucune action dans le jeu.
 - Ne pas aspirer SWLens (accord écrit exigé), SWGT (robots.txt) ni SW-TT (extraction abusive interdite).
 - Aucun service payant ni fonction ajoutée sans l'accord d'ugo.
-- Dexie : ajouter une version au schéma, ne jamais effacer `snapshots`, `settings` ni `locks`.
+- Dexie : ajouter une version au schéma, ne jamais effacer `snapshots`, `settings`, `locks`, `notes` ni `battles`.
 
 ## Où est quoi
 
 - `src/import` : lecture et allègement de l'export (`trim.mjs` est aussi compilé dans le plugin), différences.
 - `src/gamedata` : monstres, sets, codes de statistiques. `src/engine` : calculs purs. `src/worker` : calculs longs. `src/storage` : base locale et GitHub. `src/ui` : écrans.
-- Équipes publiées : `src/gamedata/cairos.ts`, `inferath.ts`, `arena.ts`. Écran commun : `src/ui/TeamBuilder.tsx`. Conseils : `src/engine/advice.ts`.
+- Contenus et équipes publiées : format `src/gamedata/content.ts` et `teams.ts`, fiches dans `pve.ts`, `cairos.ts`, `inferath.ts`, `arena.ts`. Choix de l'équipe conseillée : `src/engine/plan.ts`, verdict avec ses vraies runes : `verdict.ts`. Écran commun : `src/ui/TeamBuilder.tsx`. Conseils : `src/engine/advice.ts`.
+- Règles de runes (choix d'ugo) : la World Arena a son équipement à part ; les runes de la défense d'arène ne sont jamais proposées ailleurs (`state.ts`) ; partage permis entre contenus PvE. Pas de bouton « C'est fait » : l'export suivant dit ce qu'il a posé.
+- Noms français du jeu : Tribunal d'ascension, Challenge d'ascension, Passage des dimensions, Rift des mondes, Temple du Chaos, Arène dimensionnelle.
 - `.github/workflows/data.yml` : relève chaque jour les notes officielles, le lundi les monstres.
 - `mac/plugin` : source du plugin. `mac/sw-assistant-sync.js` est généré par `npm run build:plugin`, à valider avec sa source.
 - `mac/app` : appli Mac et `maj.sh`, qui doit marcher avec le bash 3.2 de macOS. `mac/construire.sh` la construit.

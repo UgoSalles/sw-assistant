@@ -2,16 +2,16 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { loadBestiary, type Bestiary } from '../gamedata/monsters';
 import { latestSnapshots, type Snapshot } from '../storage/db';
-import { Cairos } from './Cairos';
 import { Glossary } from './Glossary';
 import { Home } from './Home';
-import { Inferath } from './Inferath';
 import { Monsters } from './Monsters';
-import { Arena } from './Arena';
+import { Events } from './Events';
+import { Pve } from './Pve';
+import { Pvp } from './Pvp';
 import { Runes } from './Runes';
 import { SettingsView } from './SettingsView';
 
-export const TABS = { home: 'Accueil', inferath: 'Inferath', arena: 'World Arena', cairos: 'Cairos', monsters: 'Monstres', runes: 'Runes', glossary: 'Lexique', settings: 'Réglages' } as const;
+export const TABS = { home: 'Accueil', events: 'Événements', pve: 'PvE', pvp: 'PvP', monsters: 'Monstres', runes: 'Runes', glossary: 'Lexique', settings: 'Réglages' } as const;
 export type Tab = keyof typeof TABS;
 
 export const App = () => {
@@ -34,8 +34,9 @@ export const App = () => {
     if (key === 'home') return <Home snapshots={all} bestiary={lookup} open={go} />;
     if (key === 'settings') return <SettingsView bestiaryDate={fetchedAt} />;
     if (key === 'glossary') return <Glossary />;
+    if (key === 'events') return <Events account={account} bestiary={lookup} open={go} />;
     if (!account) return empty;
-    const Screen = { inferath: Inferath, arena: Arena, cairos: Cairos, monsters: Monsters, runes: Runes }[key];
+    const Screen = { pve: Pve, pvp: Pvp, monsters: Monsters, runes: Runes }[key];
     return <Screen key={account.exportedAt} account={account} bestiary={lookup} />;
   };
 

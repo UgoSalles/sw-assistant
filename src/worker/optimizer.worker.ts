@@ -1,12 +1,14 @@
-import { optimizeTeam, type Build, type Options, type Target } from '../engine/optimizer';
+import type { Options, Target } from '../engine/optimizer';
+import { checkTeam, type Check } from '../engine/verdict';
 import type { Rune } from '../import/account';
 
-export interface Job { targets: Target[]; runes: Rune[]; options: Options }
-export type Answer = { builds: (Build | null)[] } | { error: string };
+/** Une ou plusieurs équipes, calculées l'une après l'autre. */
+export interface Job { teams: { targets: Target[]; options: Options }[]; runes: Rune[] }
+export type Answer = { index: number; check: Check; last: boolean } | { error: string };
 
 self.onmessage = ({ data }: MessageEvent<Job>) => {
   try {
-    self.postMessage({ builds: optimizeTeam(data.targets, data.runes, data.options) } satisfies Answer);
+    data.teams.forEach(({ targets, options }, index) => self.postMessage({ index, check: checkTeam(targets, data.runes, options), last: index === data.teams.length - 1 } satisfies Answer));
   } catch (error) {
     self.postMessage({ error: (error as Error).message } satisfies Answer);
   }

@@ -73,6 +73,18 @@ var trimRelic = (r) => ({ id: r.rid, type: r.type, level: r.upgrade_curr, durabi
 var trimEquip = (e) => list(e).map((x) => ({ unit: x.unit_id, runes: list(x.rune_id_list), artifacts: list(x.artifact_id_list) }));
 var trimDeck = (d, type, sub) => ({ type, sub, units: list(d.unit_id_list).map((u) => u?.unit_id ?? u).filter(Boolean), leader: d.leader_unit_id || null, equip: trimEquip(d.equip) });
 var pairs = (v, idKey) => list(v).filter((x) => x && x[idKey] && x.occupied_id).map((x) => ({ id: x[idKey], unit: x.occupied_id }));
+var agenda = (raw) => {
+  const w = raw.wizard_info ?? {};
+  const hole = raw.dimension_hole_info;
+  const arena = raw.dimension_arena_user_info;
+  const ends = raw.dimension_arena_status_info?.schedule_info?.battle_end_ts;
+  return {
+    energy: w.energy_max ? [w.wizard_energy, w.energy_max] : null,
+    arena: w.arena_energy_max ? [w.arena_energy, w.arena_energy_max] : null,
+    dimension: hole?.energy_max ? [hole.energy, hole.energy_max] : null,
+    dimensionArena: arena ? { invitations: arena.dimension_arena_energy ?? 0, battles: arena.battle_count ?? 0, scrolls: arena.dimension_arena_scroll ?? 0, ends: ends ? new Date(ends * 1e3).toISOString() : null } : null
+  };
+};
 function trimExport(raw, exportedAt) {
   if (!raw || typeof raw !== "object" || !raw.unit_list || !raw.runes) {
     throw new Error("Ce fichier n'est pas un export de compte SWEX : monstres ou runes absents.");
@@ -124,6 +136,11 @@ function trimExport(raw, exportedAt) {
     // Dernière équipe jouée dans chaque contenu.
     recent: list(raw.deck_recent_list).map((d) => trimDeck(d, d.type, d.sub_type)),
     siege: list(raw.guildsiege_defense_deck_unit_list).map((d) => trimDeck({ ...d, equip: raw.guildsiege_defense_deck_equip_list?.[d.deck_id]?.equip }, 0, d.deck_id)),
+    // Monstres posés en défense d'arène : leurs runes sont réservées.
+    defense: list(raw.defense_deck_info?.unit_id_list).filter(Boolean),
+    // Favoris du mode World Arena.
+    favorites: [...new Set(list(raw.favorite_unit_list).filter((f) => f.type === 1).flatMap((f) => list(f.unit_id_list).flat()))].filter(Boolean),
+    agenda: agenda(raw),
     // Noms des rubriques seulement, jamais leur contenu : sert à repérer présélections et reliques.
     sections: Object.keys(raw).sort()
   };

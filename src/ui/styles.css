@@ -254,3 +254,7 @@ h4 { margin: 14px 0 6px; font-size: 14px; color: var(--soft); }
 .glossary { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
 .glossary > div { padding: 12px 14px; border-radius: 12px; background: var(--panel); }
 .glossary dt { font-weight: 600; color: var(--gold); } .glossary dd { margin: 4px 0 0; }
+.needs th small { display: block; }
+.needs thead th { color: var(--text); font-weight: 600; }
+.needs thead th:not(:first-child), .needs td { text-align: right; padding-left: 14px; }
+.needs { max-width: 680px; }
