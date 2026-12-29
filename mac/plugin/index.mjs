@@ -7,6 +7,7 @@ import path from 'node:path';
 import { trimExport } from '../../src/import/trim.mjs';
 
 const NAME = 'SWAssistant';
+/** État technique lu par le lanceur ; les fichiers utiles vont dans le dossier choisi dans SWEX. */
 const DIR = process.env.SW_ASSISTANT_DIR || path.join(os.homedir(), 'Library', 'Application Support', 'sw-assistant');
 const BATTLES = new Set(['BattleDungeonResult', 'BattleDungeonResult_V2', 'BattleDimensionHoleDungeonResult', 'BattleRiftDungeonResult']);
 const SEND_DELAY = Number(process.env.SW_ASSISTANT_DELAY || 60_000);
@@ -15,28 +16,30 @@ const values = (v) => (Array.isArray(v) ? v : v && typeof v === 'object' ? Objec
 
 /** La clé vit dans le Trousseau du Mac : elle n'est écrite dans aucun fichier. */
 const readToken = () =>
-  new Promise((resolve, reject) => {
-    execFile('security', ['find-generic-password', '-s', 'sw-assistant', '-w'], (error, out) =>
-      error || !out.trim() ? reject(new Error('Clé GitHub absente du Trousseau : lance « Installer.command ».')) : resolve(out.trim()),
-    );
+  new Promise((resolve) => {
+    execFile('security', ['find-generic-password', '-s', 'sw-assistant', '-w'], (error, out) => resolve(error ? '' : out.trim()));
   });
 
-const writeAtomic = async (name, text) => {
-  await mkdir(DIR, { recursive: true });
-  const target = path.join(DIR, name);
+const writeAtomic = async (dir, name, text) => {
+  await mkdir(dir, { recursive: true });
+  const target = path.join(dir, name);
   await writeFile(`${target}.tmp`, text, { mode: 0o600 });
   await rename(`${target}.tmp`, target);
 };
 
+/** Renvoie false sans clé GitHub : tout reste alors sur le Mac. */
 async function upload(repo, file, text) {
+  const token = await readToken();
+  if (!token) return false;
   const url = `https://api.github.com/repos/${repo}/contents/${file}`;
-  const headers = { Authorization: `Bearer ${await readToken()}`, Accept: 'application/vnd.github.object+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'sw-assistant' };
+  const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github.object+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'sw-assistant' };
   const current = await fetch(url, { headers, cache: 'no-store' });
   if (!current.ok && current.status !== 404) throw new Error(`GitHub a répondu ${current.status} à la lecture.`);
   const sha = current.ok ? (await current.json()).sha : undefined;
   const body = JSON.stringify({ message: `Mise à jour de ${file}`, content: Buffer.from(text).toString('base64'), sha });
   const res = await fetch(url, { method: 'PUT', headers, body });
   if (!res.ok) throw new Error(`GitHub a répondu ${res.status} à l'envoi.`);
+  return true;
 }
 
 export const battleEntry = (req, resp) => ({
@@ -56,6 +59,7 @@ export default {
   pluginDescription: "Prépare l'export pour l'assistant Summoners War.",
   init(proxy, config) {
     const settings = () => config.Config.Plugins[NAME];
+    const files = () => config.Config.App.filesPath;
     const log = (type, message) => proxy.log({ type, source: 'plugin', name: NAME, message });
     let queue = Promise.resolve();
     let timer = null;
@@ -69,18 +73,15 @@ export default {
       if (!resp.building_list) return log('error', "Export incomplet envoyé par le jeu : relance le jeu pour réessayer.");
       enqueue(async () => {
         const text = JSON.stringify(trimExport(resp, new Date().toISOString()));
-        await writeAtomic('account.json', text);
         let status = 'local';
         try {
-          if (settings().sendToGithub) {
-            await upload(settings().repo, 'account.json', text);
-            status = 'envoye';
-          }
+          await writeAtomic(files(), 'account.json', text);
+          if (settings().sendToGithub && (await upload(settings().repo, 'account.json', text))) status = 'envoye';
         } catch (error) {
           status = `erreur : ${error.message}`;
           log('error', error.message);
         }
-        await writeAtomic('status', `${status}\n`);
+        await writeAtomic(DIR, 'status', `${status}\n`);
         log(status.startsWith('erreur') ? 'warning' : 'success', status === 'envoye' ? "Export envoyé à l'assistant." : 'Export enregistré sur ce Mac.');
       });
     };
@@ -91,13 +92,12 @@ export default {
       if (!settings().enabled || !BATTLES.has(req.command)) return;
       const line = `${JSON.stringify(battleEntry(req, resp))}\n`;
       enqueue(async () => {
-        await mkdir(DIR, { recursive: true });
-        await appendFile(path.join(DIR, 'combats.jsonl'), line, { mode: 0o600 });
+        await appendFile(path.join(files(), 'combats.jsonl'), line, { mode: 0o600 });
       });
       if (!settings().sendToGithub || timer) return;
       timer = setTimeout(() => {
         timer = null;
-        enqueue(async () => upload(settings().repo, 'combats.jsonl', await readFile(path.join(DIR, 'combats.jsonl'), 'utf8')));
+        enqueue(async () => upload(settings().repo, 'combats.jsonl', await readFile(path.join(files(), 'combats.jsonl'), 'utf8')));
       }, SEND_DELAY);
     });
   },

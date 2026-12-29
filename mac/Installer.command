@@ -1,15 +1,28 @@
 #!/bin/bash
-# Copie le plugin dans SWEX et range la clé GitHub dans le Trousseau du Mac.
+# Copie le plugin dans le dossier choisi dans SWEX. La clé GitHub est facultative et va dans le Trousseau.
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
-plugins="$HOME/Desktop/Summoners War Exporter Files/plugins"
-if [ ! -d "$plugins" ]; then
-  echo "Dossier des plugins introuvable : $plugins"
-  echo "Ouvre SWEX une fois, puis relance. Si tu as changé son dossier, copie sw-assistant-sync.js dans son sous-dossier « plugins »."
-  exit 1
-fi
-cp "$here/sw-assistant-sync.js" "$plugins/"
-echo "Plugin installé."
-echo "Colle la clé GitHub d'écriture (elle reste invisible), puis Entrée. Recommence pour confirmer."
-security add-generic-password -U -s sw-assistant -a github -w
-echo "Clé enregistrée dans le Trousseau. Tu peux fermer cette fenêtre."
+settings="$HOME/Library/Application Support/Summoners War Exporter/storage/Config.json"
+files=""
+[ -f "$settings" ] && files="$(sed -n 's/.*"filesPath": *"\([^"]*\)".*/\1/p' "$settings" | head -n 1)"
+case "$files" in
+  ""|"$HOME/Desktop"*)
+    echo "SWEX range encore ses fichiers sur le Bureau. Pour changer :"
+    echo "1. Dans le Finder, crée le dossier « Summoners War Exporter Files » dans Documents > summoners war, s'il n'y est pas déjà."
+    echo "2. Dans SWEX, ouvre les réglages. À côté de « Files Path », clique sur « Change » et choisis ce dossier."
+    echo "3. Ferme SWEX, puis relance ce fichier."
+    exit 1 ;;
+esac
+mkdir -p "$files/plugins"
+cp "$here/sw-assistant-sync.js" "$files/plugins/"
+echo "Plugin installé dans : $files/plugins"
+printf "As-tu une clé GitHub pour l'envoi automatique ? (o/N) "
+read -r answer || answer=""
+case "$answer" in
+  o|O|oui)
+    echo "Colle la clé d'écriture (elle reste invisible), puis Entrée. Recommence pour confirmer."
+    security add-generic-password -U -s sw-assistant -a github -w
+    echo "Clé enregistrée dans le Trousseau." ;;
+  *) echo "Pas de clé : l'export restera dans $files, à importer dans l'appli." ;;
+esac
+echo "Tu peux fermer cette fenêtre."

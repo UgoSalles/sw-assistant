@@ -103,7 +103,7 @@ done
 
 case "$(cat "$DIR/status")" in
   envoye) say "Compte à jour : clique sur « Récupérer mes informations » dans l'appli." ;;
-  local) say "Export enregistré sur ce Mac seulement." ;;
+  local) say "Export enregistré : account.json, dans le dossier « Files Path » de SWEX. Dans l'appli, choisis « Importer un fichier »." ;;
   *) say "Export enregistré sur ce Mac, mais pas envoyé : $(cat "$DIR/status")" ;;
 esac
 

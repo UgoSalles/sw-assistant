@@ -5,7 +5,7 @@
 ## Décisions
 
 - Transfert : dépôt GitHub privé `sw-data` (choix d'ugo). Import manuel toujours possible.
-- Le Mac écrit `account.json` (export allégé) et `combats.jsonl` (chronos). L'appli ne lit que `account.json` pour l'instant.
+- Sans clé GitHub, tout reste sur le Mac. Le Mac écrit `account.json` (export allégé) et `combats.jsonl` (chronos). L'appli ne lit que `account.json` pour l'instant.
 - Allègement par liste blanche : ni pseudo, ni identifiant de joueur, ni amis, ni session. Les noms des rubriques de l'export sont gardés, sans leur contenu, pour repérer présélections et reliques.
 - L'appli garde les dix derniers exports sur chaque appareil.
 
@@ -40,7 +40,9 @@
 ## SWEX 1.1.0 sur macOS
 
 - Non validé par Apple : à autoriser une fois dans Confidentialité et sécurité. Comparer d'abord l'empreinte SHA-256 du `.dmg` à celle de la page officielle.
-- « Start Proxy » crée le certificat, « Get Cert » le copie dans `~/Desktop/Summoners War Exporter Files/cert/ca.pem` (nom : NodeMITMProxyCA, valable un an).
+- « Start Proxy » crée le certificat, « Get Cert » le copie dans `cert/ca.pem` du dossier de SWEX (nom : NodeMITMProxyCA, valable un an).
+- Rien sur le Bureau (choix d'ugo). SWEX y range ses fichiers par défaut ; réglage officiel « Files Path » > « Change », gardé dans `~/Library/Application Support/Summoners War Exporter/storage/Config.json`. Dossier voulu : `~/Documents/summoners war/Summoners War Exporter Files`. `account.json` et `combats.jsonl` y sont écrits ; seul l'état du lanceur reste dans `~/Library/Application Support/sw-assistant`.
+- À vérifier sur le Mac : macOS peut demander d'autoriser SWEX et Terminal à accéder à Documents. Si Documents est synchronisé avec iCloud, l'export le sera aussi.
 - D'après son code, SWEX ne déchiffre que les serveurs `lb.qpyou.cn` ; les autres connexions HTTPS passent sans être lues.
 
 ## Étapes suivantes

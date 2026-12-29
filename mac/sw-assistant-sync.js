@@ -119,28 +119,27 @@ var DIR = process.env.SW_ASSISTANT_DIR || import_node_path.default.join(import_n
 var BATTLES = /* @__PURE__ */ new Set(["BattleDungeonResult", "BattleDungeonResult_V2", "BattleDimensionHoleDungeonResult", "BattleRiftDungeonResult"]);
 var SEND_DELAY = Number(process.env.SW_ASSISTANT_DELAY || 6e4);
 var values = (v) => Array.isArray(v) ? v : v && typeof v === "object" ? Object.values(v) : [];
-var readToken = () => new Promise((resolve, reject) => {
-  (0, import_node_child_process.execFile)(
-    "security",
-    ["find-generic-password", "-s", "sw-assistant", "-w"],
-    (error, out) => error || !out.trim() ? reject(new Error("Cl\xE9 GitHub absente du Trousseau : lance \xAB Installer.command \xBB.")) : resolve(out.trim())
-  );
+var readToken = () => new Promise((resolve) => {
+  (0, import_node_child_process.execFile)("security", ["find-generic-password", "-s", "sw-assistant", "-w"], (error, out) => resolve(error ? "" : out.trim()));
 });
-var writeAtomic = async (name, text) => {
-  await (0, import_promises.mkdir)(DIR, { recursive: true });
-  const target = import_node_path.default.join(DIR, name);
+var writeAtomic = async (dir, name, text) => {
+  await (0, import_promises.mkdir)(dir, { recursive: true });
+  const target = import_node_path.default.join(dir, name);
   await (0, import_promises.writeFile)(`${target}.tmp`, text, { mode: 384 });
   await (0, import_promises.rename)(`${target}.tmp`, target);
 };
 async function upload(repo, file, text) {
+  const token = await readToken();
+  if (!token) return false;
   const url = `https://api.github.com/repos/${repo}/contents/${file}`;
-  const headers = { Authorization: `Bearer ${await readToken()}`, Accept: "application/vnd.github.object+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "sw-assistant" };
+  const headers = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.object+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "sw-assistant" };
   const current = await fetch(url, { headers, cache: "no-store" });
   if (!current.ok && current.status !== 404) throw new Error(`GitHub a r\xE9pondu ${current.status} \xE0 la lecture.`);
   const sha = current.ok ? (await current.json()).sha : void 0;
   const body = JSON.stringify({ message: `Mise \xE0 jour de ${file}`, content: Buffer.from(text).toString("base64"), sha });
   const res = await fetch(url, { method: "PUT", headers, body });
   if (!res.ok) throw new Error(`GitHub a r\xE9pondu ${res.status} \xE0 l'envoi.`);
+  return true;
 }
 var battleEntry = (req, resp) => ({
   at: (/* @__PURE__ */ new Date()).toISOString(),
@@ -158,6 +157,7 @@ var index_default = {
   pluginDescription: "Pr\xE9pare l'export pour l'assistant Summoners War.",
   init(proxy, config) {
     const settings = () => config.Config.Plugins[NAME];
+    const files = () => config.Config.App.filesPath;
     const log = (type, message) => proxy.log({ type, source: "plugin", name: NAME, message });
     let queue = Promise.resolve();
     let timer = null;
@@ -169,18 +169,15 @@ var index_default = {
       if (!resp.building_list) return log("error", "Export incomplet envoy\xE9 par le jeu : relance le jeu pour r\xE9essayer.");
       enqueue(async () => {
         const text = JSON.stringify(trimExport(resp, (/* @__PURE__ */ new Date()).toISOString()));
-        await writeAtomic("account.json", text);
         let status = "local";
         try {
-          if (settings().sendToGithub) {
-            await upload(settings().repo, "account.json", text);
-            status = "envoye";
-          }
+          await writeAtomic(files(), "account.json", text);
+          if (settings().sendToGithub && await upload(settings().repo, "account.json", text)) status = "envoye";
         } catch (error) {
           status = `erreur : ${error.message}`;
           log("error", error.message);
         }
-        await writeAtomic("status", `${status}
+        await writeAtomic(DIR, "status", `${status}
 `);
         log(status.startsWith("erreur") ? "warning" : "success", status === "envoye" ? "Export envoy\xE9 \xE0 l'assistant." : "Export enregistr\xE9 sur ce Mac.");
       });
@@ -192,13 +189,12 @@ var index_default = {
       const line = `${JSON.stringify(battleEntry(req, resp))}
 `;
       enqueue(async () => {
-        await (0, import_promises.mkdir)(DIR, { recursive: true });
-        await (0, import_promises.appendFile)(import_node_path.default.join(DIR, "combats.jsonl"), line, { mode: 384 });
+        await (0, import_promises.appendFile)(import_node_path.default.join(files(), "combats.jsonl"), line, { mode: 384 });
       });
       if (!settings().sendToGithub || timer) return;
       timer = setTimeout(() => {
         timer = null;
-        enqueue(async () => upload(settings().repo, "combats.jsonl", await (0, import_promises.readFile)(import_node_path.default.join(DIR, "combats.jsonl"), "utf8")));
+        enqueue(async () => upload(settings().repo, "combats.jsonl", await (0, import_promises.readFile)(import_node_path.default.join(files(), "combats.jsonl"), "utf8")));
       }, SEND_DELAY);
     });
   }

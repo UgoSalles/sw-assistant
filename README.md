@@ -4,10 +4,10 @@ Appli personnelle, non officielle et en lecture seule : elle lit mon compte et m
 
 ## Installation sur le Mac (une fois)
 
-1. Installer [SWEX](https://github.com/Xzandro/sw-exporter/releases/latest), l'ouvrir, démarrer le proxy, cliquer sur « Get Cert », importer `ca.pem` dans Trousseaux d'accès (session), puis l'approuver. Fermer SWEX.
-2. Sur GitHub, créer [deux clés à accès limité](https://github.com/settings/personal-access-tokens/new), réservées au dépôt `sw-data`, droit « Contents » : une en lecture et écriture pour le Mac, une en lecture seule pour l'appli.
-3. Télécharger ce dépôt (Code > Download ZIP) et ouvrir `mac/Installer.command`. Il copie le plugin dans SWEX et demande la clé d'écriture.
-4. Dans l'appli, Réglages : coller la clé de lecture.
+1. Installer [SWEX](https://github.com/Xzandro/sw-exporter/releases/latest), l'ouvrir. Créer le dossier `Documents/summoners war/Summoners War Exporter Files`, puis le choisir dans les réglages de SWEX (« Files Path » > « Change »). Démarrer le proxy, cliquer sur « Get Cert », importer `ca.pem` dans Trousseaux d'accès (session), puis l'approuver. Fermer SWEX.
+2. Facultatif, pour l'envoi automatique : sur GitHub, créer [deux clés à accès limité](https://github.com/settings/personal-access-tokens/new), réservées au dépôt `sw-data`, droit « Contents » : une en lecture et écriture pour le Mac, une en lecture seule pour l'appli.
+3. Télécharger ce dépôt (Code > Download ZIP) et ouvrir `mac/Installer.command`. Il copie le plugin dans SWEX et demande la clé d'écriture, si elle existe.
+4. Avec les clés : dans l'appli, Réglages, coller la clé de lecture. Sans clé : importer `account.json` avec « Importer un fichier ».
 
 Si macOS bloque un fichier `.command` : Réglages Système > Confidentialité et sécurité > Ouvrir quand même.
 
