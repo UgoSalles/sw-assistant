@@ -1,5 +1,6 @@
 import type { StatKey } from '../gamedata/runes';
 import type { Rune } from '../import/account';
+import { buildStats } from './stats';
 import { optimizeTeam, type Build, type Options, type Target } from './optimizer';
 
 export interface Gap { unit: number; stat: StatKey; wanted: number; got: number; kind: 'min' | 'max' }
@@ -15,11 +16,27 @@ export interface Check {
 /** Écart accepté pour dire « presque » (règle de l'appli). */
 const NEAR = 0.08;
 
+/** Un monstre qui garde ses runes : ses seuils ratés comptent comme les autres. */
+const asWorn = (t: Target, all: Rune[]): Build => {
+  const runes = all.filter((r) => r.unit === t.unit.id);
+  const stats = buildStats(t.unit.base, runes, t.artifacts);
+  const missing = (Object.keys(t.min) as StatKey[]).filter((k) => stats.total[k] < t.min[k]!).map((stat) => ({ stat, wanted: t.min[stat]!, got: stats.total[stat] }));
+  return { unit: t.unit.id, runes, changes: 0, stats, missing };
+};
+
 /** Compare une équipe publiée aux vraies runes : seuils demandés d'un côté, meilleur équipement trouvé de l'autre. */
 export const checkTeam = (targets: Target[], runes: Rune[], options: Options): Check => {
-  let builds = optimizeTeam(targets, runes, options);
+  const free = targets.filter((t) => !options.kept?.has(t.unit.id));
+  const solve = (list: Target[]) => {
+    const found = optimizeTeam(list, runes, options);
+    return targets.map((t): Build | null => {
+      const i = list.findIndex((x) => x.unit.id === t.unit.id);
+      return i < 0 ? asWorn(t, runes) : found[i] ?? null;
+    });
+  };
+  let builds = solve(free);
   const otherSets = targets.flatMap((t, i) => (builds[i] || !t.sets.length ? [] : [t.unit.id]));
-  if (otherSets.length) builds = optimizeTeam(targets.map((t) => (otherSets.includes(t.unit.id) ? { ...t, sets: [] } : t)), runes, options);
+  if (otherSets.length) builds = solve(free.map((t) => (otherSets.includes(t.unit.id) ? { ...t, sets: [] } : t)));
   const gaps: Gap[] = builds.flatMap((b) => b?.missing.map((m) => ({ unit: b.unit, stat: m.stat, wanted: m.wanted, got: m.got, kind: 'min' as const })) ?? []);
   builds.forEach((b, i) => {
     if (!b) return;

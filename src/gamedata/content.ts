@@ -41,6 +41,10 @@ export interface Content {
   wants?: Partial<Record<Role, number>>;
   /** Numéros [type, sous-type] de la dernière équipe jouée, dans « recent » de l'export. */
   played?: [type: number, sub: number][];
+  /** Numéro de ses présélections pour ce contenu, dans « decks » de l'export. */
+  presets?: number;
+  /** Raid et étage dont le jeu garde son meilleur temps. */
+  best?: [raid: number, stage: number];
   /** Équipes publiées. L'appli n'en conseille qu'une : la plus rapide parmi les plus sûres qu'il peut jouer. */
   teams: Team[];
   /** Ce qu'on ne sait pas, dit franchement. */

@@ -24,6 +24,8 @@ export interface Options {
   turnOrder?: number;
   /** Part de l'objectif qu'on accepte de perdre pour éviter un échange (0,01 = 1 %). */
   spare?: number;
+  /** Monstres qui gardent leurs runes (verrou, défense d'arène) : jugés tels quels par « checkTeam ». */
+  kept?: ReadonlySet<number>;
 }
 
 export interface Build {

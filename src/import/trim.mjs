@@ -108,6 +108,8 @@ export function trimExport(raw, exportedAt) {
     decks: list(raw.deck_list).map((d) => trimDeck(d, d.deck_type, d.deck_seq)),
     // Dernière équipe jouée dans chaque contenu.
     recent: list(raw.deck_recent_list).map((d) => trimDeck(d, d.type, d.sub_type)),
+    // Meilleur temps gardé par le jeu pour chaque raid, avec son équipe.
+    raidBest: list(raw.raid_best_clear_info_list).map((r) => ({ raid: r.raid_id, stage: r.stage_id, ms: r.clear_time, units: list(r.my_unit_deck_list).filter((u) => u.owner === 1).map((u) => u.unit_id) })),
     siege: list(raw.guildsiege_defense_deck_unit_list).map((d) => trimDeck({ ...d, equip: raw.guildsiege_defense_deck_equip_list?.[d.deck_id]?.equip }, 0, d.deck_id)),
     // Monstres posés en défense d'arène : leurs runes sont réservées.
     defense: list(raw.defense_deck_info?.unit_id_list).filter(Boolean),

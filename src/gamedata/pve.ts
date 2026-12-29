@@ -40,7 +40,7 @@ export const OTHERS: Content[] = [
     eirgar, { name: 'Colleen', element: 'Fire', master: 12112, goal: 'tank', sets: [VIOLENT], needs: [SPD] }, ...[sabrina, talia, raoq, kro].map((m) => plus(m, SPD, ATK)),
   ]),
   {
-    id: 'raid', name: 'Raid des mondes, niveau 5', icon: 'rift_raid', group: 'Rift des mondes', size: 6, missing: 'Équipe de 2020, page revue en novembre 2026. Le guide ne donne ni temps ni réussite.',
+    id: 'raid', name: 'Raid des mondes, niveau 5', icon: 'rift_raid', group: 'Rift des mondes', size: 6, best: [1001, 5], missing: 'Équipe de 2020, page revue en novembre 2026. Le guide ne donne ni temps ni réussite.',
     teams: [{
       id: 'raid-5', title: 'Équipe du guide', source: mobi('raid-guide-summoners-war', '2026-11-16'),
       note: 'Xiong Fei et Dias devant, les autres derrière.',

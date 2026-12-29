@@ -70,3 +70,10 @@ describe('verdict', () => {
     expect(result.builds[0]!.runes).toHaveLength(6);
   });
 });
+
+it('un monstre qui garde ses runes est jugé avec elles', () => {
+  const unit = { id: 7, master: 1, stars: 6, level: 40, stored: false, skills: [], base: { hp: 1, atk: 1, def: 1, spd: 100, cr: 15, cd: 50, res: 15, acc: 0 } } as never;
+  const check = checkTeam([{ unit, artifacts: [], goal: 'speed', sets: [], min: { spd: 200 } }], [], { locked: new Set(), kept: new Set([7]), maxChanges: null });
+  expect(check.level).toBe('no');
+  expect(check.gaps).toMatchObject([{ unit: 7, stat: 'spd', wanted: 200, got: 100 }]);
+});
