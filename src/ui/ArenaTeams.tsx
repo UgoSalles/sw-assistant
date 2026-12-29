@@ -21,10 +21,10 @@ export const ArenaTeams = ({ side, account, bestiary, kits, fighters, index }: {
   const [picked, setPicked] = useState<string | null>(null);
   const [levels, setLevels] = useState<Record<string, Check['level']>>({});
   const locks = useLiveQuery(readLocks);
-  const base = useMemo(() => fillAll(side, account, fighters, bestiary, kits, index), [side, account, fighters, bestiary, kits, index]);
-  const todo = useMemo(() => base.filter((f) => !f.missing.length && !f.growing.length && isStrict(f.team)), [base]);
   // Ces monstres gardent leurs runes : verrous, et défense quand on attaque.
   const kept = useMemo(() => new Set([...(locks ?? []).map((l) => l.unit), ...(side === 'attack' ? account.defense ?? [] : [])]), [locks, side, account]);
+  const base = useMemo(() => fillAll(side, account, fighters, bestiary, kits, index, kept), [side, account, fighters, bestiary, kits, index, kept]);
+  const todo = useMemo(() => base.filter((f) => !f.missing.length && !f.growing.length && isStrict(f.team)), [base]);
   const waiting = todo.some((f) => !levels[f.team.id]);
 
   // Verdict de chaque équipe complète avec ses vraies runes, en arrière-plan.
@@ -88,12 +88,18 @@ export const ArenaTeams = ({ side, account, bestiary, kits, fighters, index }: {
           </div>
           {shown.growing.length > 0 && <p className="notice warn">À monter d’abord : {shown.growing.join(', ')}.</p>}
           {shown.missing.length > 0 && <p className="notice warn">Il te manque : {shown.missing.join(' ; ')}. Choisis un remplaçant ci-dessous.</p>}
+          {shown.opener && (
+            <p className="notice">
+              <b>{shown.opener.name} ouvre : VIT {shown.opener.best}</b>{shown.opener.best > shown.opener.now ? `, la meilleure possible avec tes runes (aujourd’hui ${shown.opener.now}).` : ', déjà sa meilleure VIT.'}
+              {' '}Aucune source ne donne de VIT minimale pour ouvrir : il faut être plus rapide que toute la défense d’en face. Si elle te devance, change de cible.
+            </p>
+          )}
           {stuck.length > 0 && (
             <div className="notice"><b className="bad">Pas reproductible telle quelle.</b> Ces monstres gardent leurs runes (défense ou verrou) : choisis un remplaçant, ou une autre équipe.
               <ul className="lines">{stuck.map((g) => <li key={`${g.unit}${g.stat}`}>{g.name} : {STAT_LABELS[g.stat]} {g.got}, il faut {g.min && g.max ? `${g.min} à ${g.max}` : g.max ? `${g.max} au plus` : `${g.min} au moins`}.</li>)}</ul>
             </div>
           )}
-          <TeamBuilder key={`${side}${team.id}`} account={account} bestiary={bestiary} team={team} mode={side === 'defense' ? 'defense' : 'shared'} />
+          <TeamBuilder key={`${side}${team.id}${shown.opener?.best}`} account={account} bestiary={bestiary} team={team} mode={side === 'defense' ? 'defense' : 'shared'} />
         </>
       )}
       {list.length > 1 && (
