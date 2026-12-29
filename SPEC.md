@@ -37,12 +37,20 @@
 - Toutes les runes du compte sont utilisables, même portées par un autre monstre (présélections, v9.2.0), sauf celles des monstres verrouillés. Les sets Intangible et Immemorial sont exclus tant que leur règle n'est pas vérifiée.
 - Reste à faire : ordre de tour, chronos mesurés (`combats.jsonl`), menus du jeu (captures), niveau et étoiles visés, runes à améliorer.
 
+## Appli Mac
+
+- `mac/app/main.swift` : une fenêtre sur le site en ligne, plus les boutons de mise à jour et de mesure, qui lancent `maj.sh`. À la fin, l'export est importé tout seul par `window.importAccount`.
+- Construite sur le Mac par `mac/construire.sh`, signature locale : pas de compte développeur payant. Après une reconstruction, macOS peut redemander l'accès à Documents.
+- Ses données sont séparées de celles de Safari ou Chrome.
+- Le site est mis à jour en ligne ; reconstruire seulement si `mac/` change.
+
 ## SWEX 1.1.0 sur macOS
 
 - Non validé par Apple : à autoriser une fois dans Confidentialité et sécurité. Comparer d'abord l'empreinte SHA-256 du `.dmg` à celle de la page officielle.
 - « Start Proxy » crée le certificat, « Get Cert » le copie dans `cert/ca.pem` du dossier de SWEX (nom : NodeMITMProxyCA, valable un an).
-- Rien sur le Bureau (choix d'ugo). SWEX y range ses fichiers par défaut ; réglage officiel « Files Path » > « Change », gardé dans `~/Library/Application Support/Summoners War Exporter/storage/Config.json`. Dossier voulu : `~/Documents/summoners war/Summoners War Exporter Files`. `account.json` et `combats.jsonl` y sont écrits ; seul l'état du lanceur reste dans `~/Library/Application Support/sw-assistant`.
-- À vérifier sur le Mac : macOS peut demander d'autoriser SWEX et Terminal à accéder à Documents. Si Documents est synchronisé avec iCloud, l'export le sera aussi.
+- Rien sur le Bureau (choix d'ugo). SWEX garde son dossier dans `~/Library/Application Support/Summoners War Exporter/storage/Config.json` (réglage « Files Path » > « Change ») et le recrée à chaque ouverture. `maj.sh` remplace le Bureau par `~/Documents/summoners war/Summoners War Exporter Files`, SWEX fermé, et garde l'ancien réglage dans `Config.json.avant`. Un autre dossier choisi par ugo est respecté.
+- `account.json` et `combats.jsonl` vont dans ce dossier. L'état du lanceur reste dans `~/Library/Application Support/sw-assistant`.
+- À vérifier sur le Mac : macOS peut demander d'autoriser l'appli à accéder à Documents. Si Documents est synchronisé avec iCloud, l'export le sera aussi.
 - D'après son code, SWEX ne déchiffre que les serveurs `lb.qpyou.cn` ; les autres connexions HTTPS passent sans être lues.
 
 ## Étapes suivantes

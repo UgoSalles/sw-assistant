@@ -1,0 +1,31 @@
+name: Appli Mac
+
+on:
+  push:
+    branches: [main]
+    paths: ['mac/**', 'tests/launcher.test.ts', '.github/workflows/mac.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Le lanceur avec le vrai bash et les vrais outils de macOS.
+      - run: npx vitest run tests/launcher.test.ts
+      - run: mkdir -p "$RUNNER_TEMP/appli" && mac/construire.sh "$RUNNER_TEMP/appli"
+      - run: bash tests/appli-mac.sh "$RUNNER_TEMP/appli/Assistant Summoners War.app" "$RUNNER_TEMP/ecran.png"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ecran
+          path: ${{ runner.temp }}/ecran.png

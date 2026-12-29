@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, it, vi } from 'vitest';
 
-const LAUNCHER = path.resolve('mac/Mettre à jour mon compte.command');
+const LAUNCHER = path.resolve('mac/app/maj.sh');
 
 /** Faux Mac : « networksetup » garde son état dans un fichier, SWEX écoute vraiment sur un port. */
 const fakeMac = async (enabled: string, server: string, port: string, swexBody: string) => {
@@ -33,8 +33,8 @@ require('net').connect(process.argv[4], '127.0.0.1').on('connect', () => process
 const fs = require('fs'); const D = process.env.SW_ASSISTANT_DIR;
 require('net').createServer().listen(process.env.port, '127.0.0.1', () => { ${swexBody} });`);
   const free = await new Promise<number>((resolve) => { const s = createServer().listen(0, () => { const p = (s.address() as { port: number }).port; s.close(() => resolve(p)); }); });
-  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, HOME: dir, SWEX_BIN: path.join(bin, 'swex'), SW_ASSISTANT_DIR: data, SWEX_PORT: String(free), SW_ASSISTANT_WAIT: '3', SW_ASSISTANT_FLUSH: '0' };
-  return { data, env, port: free, state: () => readFileSync(net, 'utf8').trim().split('\n') };
+  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, HOME: dir, SWEX_BIN: path.join(bin, 'swex'), SW_ASSISTANT_DIR: data, SW_ASSISTANT_PLUGIN: path.resolve('mac/sw-assistant-sync.js'), SWEX_PORT: String(free), SW_ASSISTANT_WAIT: '3', SW_ASSISTANT_FLUSH: '0' };
+  return { dir, data, env, port: free, state: () => readFileSync(net, 'utf8').trim().split('\n') };
 };
 const run = (env: NodeJS.ProcessEnv, args: string[] = []) =>
   new Promise<{ status: number | null; stdout: string }>((resolve) => {
@@ -92,3 +92,28 @@ it.concurrent('répare au lancement suivant après un arrêt brutal', async () =
   expect(r.stdout).toContain('Le dernier lancement a été interrompu');
   expect(mac.state()[0]).toBe('No');
 });
+
+const CONFIG = 'Library/Application Support/Summoners War Exporter/storage/Config.json';
+const FILES = 'Documents/summoners war/Summoners War Exporter Files';
+
+it.concurrent('quitte le Bureau pour le dossier du projet et installe le plugin', async () => {
+  const mac = await fakeMac('No', '', '0', EXPORT);
+  const config = path.join(mac.dir, CONFIG);
+  mkdirSync(path.dirname(config), { recursive: true });
+  writeFileSync(config, JSON.stringify({ App: { filesPath: `${mac.dir}/Desktop/Summoners War Exporter Files`, debug: true }, Proxy: { port: 8080 } }));
+  const r = await run(mac.env);
+  expect(r.stdout).toContain(`@dossier ${mac.dir}/${FILES}\n`);
+  expect(r.stdout).toContain('@recu\n');
+  expect(JSON.parse(readFileSync(config, 'utf8'))).toEqual({ App: { filesPath: `${mac.dir}/${FILES}`, debug: true }, Proxy: { port: 8080 } });
+  expect(existsSync(`${mac.dir}/${FILES}/plugins/sw-assistant-sync.js`)).toBe(true);
+  expect(existsSync(`${mac.dir}/Desktop`)).toBe(false);
+});
+
+it.concurrent('respecte un autre dossier choisi dans SWEX, et prépare le réglage s’il n’existe pas', async () => {
+  const mac = await fakeMac('No', '', '0', EXPORT);
+  const config = path.join(mac.dir, CONFIG);
+  expect((await run(mac.env)).status).toBe(0);
+  expect(JSON.parse(readFileSync(config, 'utf8')).App.filesPath).toBe(`${mac.dir}/${FILES}`);
+  writeFileSync(config, JSON.stringify({ App: { filesPath: `${mac.dir}/ailleurs` } }, null, 2));
+  expect((await run(mac.env)).stdout).toContain(`@dossier ${mac.dir}/ailleurs\n`);
+}, 20_000);

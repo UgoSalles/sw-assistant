@@ -1,6 +1,7 @@
 #!/bin/bash
 # Récupère le compte Summoners War, puis remet le réseau du Mac exactement comme avant.
-# À lancer par double-clic. Avec « --combats », reste ouvert pour mesurer les combats.
+# Lancé par l'appli Mac. Avec « --combats », reste ouvert pour mesurer les combats.
+# Les lignes qui commencent par « @ » sont lues par l'appli.
 set -u
 
 SWEX="${SWEX_BIN:-/Applications/Summoners War Exporter.app/Contents/MacOS/Summoners War Exporter}"
@@ -9,6 +10,8 @@ STATE="$DIR/proxy-avant"
 PORT="${SWEX_PORT:-8080}"
 WAIT="${SW_ASSISTANT_WAIT:-600}"
 SWEX_PID=""
+CONFIG="$HOME/Library/Application Support/Summoners War Exporter/storage/Config.json"
+FILES="$HOME/Documents/summoners war/Summoners War Exporter Files"
 
 say() { printf '%s\n' "$1"; }
 
@@ -40,6 +43,8 @@ finish() {
 }
 trap 'finish $?' EXIT
 trap 'finish 130' INT TERM HUP
+# Si l'appli disparaît, écrire dans le vide ne doit pas empêcher de rétablir le réseau.
+trap : PIPE
 
 mkdir -p "$DIR"
 
@@ -57,6 +62,32 @@ if nc -z 127.0.0.1 "$PORT" 2>/dev/null; then
   say "Le port $PORT est déjà pris. Ferme SWEX s'il est ouvert, puis relance."
   exit 1
 fi
+
+if pgrep -f "$SWEX" >/dev/null 2>&1; then
+  say "SWEX est ouvert. Ferme-le, puis relance."
+  exit 1
+fi
+
+# SWEX range ses fichiers sur le Bureau par défaut : on lui indique le dossier du projet.
+if [ ! -f "$CONFIG" ]; then
+  mkdir -p "$(dirname "$CONFIG")" "$FILES" || exit 1
+  printf '{"App":{"filesPath":"%s"}}' "$FILES" > "$CONFIG" || exit 1
+fi
+current_files=$(sed -n 's/.*"filesPath": *"\([^"]*\)".*/\1/p' "$CONFIG" | head -n 1)
+case "$current_files" in
+  "$HOME/Desktop"*)
+    mkdir -p "$FILES" || exit 1
+    [ -f "$CONFIG.avant" ] || cp "$CONFIG" "$CONFIG.avant" || exit 1
+    sed "s|\"filesPath\": *\"[^\"]*\"|\"filesPath\":\"$FILES\"|" "$CONFIG" > "$CONFIG.tmp" && mv "$CONFIG.tmp" "$CONFIG" || exit 1 ;;
+  "")
+    say "Je ne trouve pas le dossier de SWEX. Dans SWEX, Settings, « Files Path », clique sur « Change » et choisis Documents > summoners war > Summoners War Exporter Files."
+    exit 1 ;;
+  *) FILES="$current_files" ;;
+esac
+say "@dossier $FILES"
+
+plugin="${SW_ASSISTANT_PLUGIN:-$(cd "$(dirname "$0")" && pwd)/sw-assistant-sync.js}"
+mkdir -p "$FILES/plugins" && cp "$plugin" "$FILES/plugins/" || { say "Je ne peux pas écrire dans $FILES."; exit 1; }
 
 device=$(route -n get default 2>/dev/null | awk '/interface:/{print $2}')
 service=$(networksetup -listnetworkserviceorder | awk -v dev="$device" '
@@ -95,6 +126,7 @@ open -b com.com2us.smon.normal.freefull.apple.kr.ios.universal 2>/dev/null || op
 
 elapsed=0
 until [ "$DIR/status" -nt "$marker" ]; do
+  kill -0 "$PPID" 2>/dev/null || exit 1
   if ! kill -0 "$SWEX_PID" 2>/dev/null; then say "SWEX a été fermé avant l'export."; exit 1; fi
   if [ "$elapsed" -ge "$WAIT" ]; then say "Aucun export reçu. Relance le jeu, puis ce lanceur."; exit 1; fi
   sleep 1
@@ -102,15 +134,17 @@ until [ "$DIR/status" -nt "$marker" ]; do
 done
 
 case "$(cat "$DIR/status")" in
-  envoye) say "Compte à jour : clique sur « Récupérer mes informations » dans l'appli." ;;
-  local) say "Export enregistré : account.json, dans le dossier « Files Path » de SWEX. Dans l'appli, choisis « Importer un fichier »." ;;
+  envoye) say "Compte à jour, sur ce Mac et sur GitHub." ;;
+  local) say "Export enregistré sur ce Mac." ;;
   *) say "Export enregistré sur ce Mac, mais pas envoyé : $(cat "$DIR/status")" ;;
 esac
+say "@recu"
 
 if [ "${1:-}" = "--combats" ]; then
-  say "Je mesure tes combats. Appuie sur Entrée quand tu as fini."
+  say "Je mesure tes combats. Clique sur « J'ai fini mes combats » à la fin."
   read -r _
   say "J'envoie les derniers combats (une minute)."
-  sleep "${SW_ASSISTANT_FLUSH:-65}"
+  sleep "${SW_ASSISTANT_FLUSH:-65}" &
+  wait $!
 fi
 exit 0

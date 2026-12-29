@@ -2,20 +2,28 @@
 
 Appli personnelle, non officielle et en lecture seule : elle lit mon compte et montre mes monstres et mes runes. Le plan de compte viendra ensuite (voir [SPEC.md](SPEC.md)).
 
+En ligne : https://ugosalles.github.io/sw-assistant/
+
 ## Installation sur le Mac (une fois)
 
-1. Installer [SWEX](https://github.com/Xzandro/sw-exporter/releases/latest), l'ouvrir. Créer le dossier `Documents/summoners war/Summoners War Exporter Files`, puis le choisir dans les réglages de SWEX (« Files Path » > « Change »). Démarrer le proxy, cliquer sur « Get Cert », importer `ca.pem` dans Trousseaux d'accès (session), puis l'approuver. Fermer SWEX.
-2. Facultatif, pour l'envoi automatique : sur GitHub, créer [deux clés à accès limité](https://github.com/settings/personal-access-tokens/new), réservées au dépôt `sw-data`, droit « Contents » : une en lecture et écriture pour le Mac, une en lecture seule pour l'appli.
-3. Télécharger ce dépôt (Code > Download ZIP) et ouvrir `mac/Installer.command`. Il copie le plugin dans SWEX et demande la clé d'écriture, si elle existe.
-4. Avec les clés : dans l'appli, Réglages, coller la clé de lecture. Sans clé : importer `account.json` avec « Importer un fichier ».
+1. Installer [SWEX](https://github.com/Xzandro/sw-exporter/releases/latest), l'ouvrir, démarrer le proxy, cliquer sur « Get Cert », importer `ca.pem` dans Trousseaux d'accès (session), puis l'approuver. Fermer SWEX.
+2. Dans le Terminal :
 
-Si macOS bloque un fichier `.command` : Réglages Système > Confidentialité et sécurité > Ouvrir quand même.
+```
+cd ~/Documents/"summoners war"
+git clone https://github.com/UgoSalles/sw-assistant.git
+sw-assistant/mac/construire.sh
+```
+
+« Assistant Summoners War » apparaît dans `Documents/summoners war`. L'appli est construite sur le Mac, donc macOS ne la bloque pas.
+
+3. Facultatif, pour envoyer l'export à l'iPhone : créer [deux clés à accès limité](https://github.com/settings/personal-access-tokens/new), réservées au dépôt `sw-data`, droit « Contents ». Celle en lecture et écriture va dans `mac/Ajouter ma clé GitHub.command`, celle en lecture seule dans les Réglages de l'appli, sur l'iPhone.
 
 ## Chaque jour
 
-Fermer le jeu, double-cliquer sur `mac/Mettre à jour mon compte.command`, se connecter au jeu, puis « Récupérer mes informations » dans l'appli. Pour enregistrer les chronos, utiliser `Mesurer mes combats.command`.
+Fermer le jeu, ouvrir l'appli, cliquer sur « Mettre à jour mon compte », puis se connecter au jeu. Pour enregistrer les chronos : « Mesurer mes combats ».
 
-Le lanceur remet le réseau comme avant, même après une erreur. Après un arrêt brutal du Mac, il le répare au lancement suivant.
+Le réseau est remis comme avant, même après une erreur. Après un arrêt brutal du Mac, il est réparé au lancement suivant.
 
 ## Développement
 

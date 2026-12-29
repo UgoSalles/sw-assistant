@@ -73,7 +73,7 @@ export const Home = ({ snapshots, bestiary, openSettings }: Props) => {
           {now.account.units.length} monstres, {now.account.runes.length} runes, {now.account.artifacts.length} artéfacts
         </p>
       ) : (
-        <p className="lead">Lance « Mettre à jour mon compte » sur ton Mac, puis récupère tes informations ici.</p>
+        <p className="lead">Sur ton Mac, ouvre l'appli et clique sur « Mettre à jour mon compte ». Sur iPhone, récupère ensuite tes informations ici.</p>
       )}
       <div className="actions">
         <button type="button" className="primary" disabled={busy} onClick={refresh}>{busy ? 'Récupération…' : 'Récupérer mes informations'}</button>
