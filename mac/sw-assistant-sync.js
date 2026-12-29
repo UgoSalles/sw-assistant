@@ -253,8 +253,9 @@ var index_default = {
     const seen = {};
     const seenScreens = /* @__PURE__ */ new Set();
     const saveScreen = (req, resp) => {
-      const names = Object.keys(resp ?? {}).sort();
-      const isNew = !seen[req.command];
+      const known = seen[req.command];
+      const names = [.../* @__PURE__ */ new Set([...known ?? [], ...Object.keys(resp ?? {})])].sort();
+      const isNew = names.length !== known?.length;
       seen[req.command] = names;
       const screen = screenOf(req.command, resp);
       if (!isNew && !screen) return;
