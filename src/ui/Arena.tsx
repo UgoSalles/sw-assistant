@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { Piece } from '../engine/coach';
 import { buildStats } from '../engine/stats';
 import { arenaAccount, bySpeed, CITED, SEASON } from '../gamedata/arena';
 import { loadKits, ROLES, type Kits, type Role } from '../gamedata/kits';
 import type { Bestiary } from '../gamedata/monsters';
 import type { Team } from '../gamedata/teams';
 import type { Account, Unit } from '../import/account';
+import { loadSkills, type SkillBook } from '../gamedata/skills';
+import { Coach } from './Coach';
 import { Portrait } from './Portrait';
 import { SourceLine, TeamBuilder } from './TeamBuilder';
 
@@ -12,7 +15,7 @@ const ALL_ROLES = Object.keys(ROLES) as Role[];
 const SIZE = 5;
 const LEADER_STATS: Record<string, string> = { 'Attack Speed': 'VIT', 'Attack Power': 'ATQ', HP: 'PV', Defense: 'DEF', 'Critical Rate': 'Taux crit.', 'Critical DMG': 'Dgts crit.', Resistance: 'Résistance', Accuracy: 'Précision' };
 
-interface Fighter { unit: Unit; spd: number; runes: number; roles: Role[]; cited: boolean }
+interface Fighter { unit: Unit; spd: number; res: number; runes: number; roles: Role[]; cited: boolean }
 
 /** World Arena : choisir cinq monstres possédés, voir ce qui manque et ce qui casse si l'un est banni. */
 export const Arena = ({ account, bestiary }: { account: Account; bestiary: Bestiary }) => {
@@ -22,18 +25,21 @@ export const Arena = ({ account, bestiary }: { account: Account; bestiary: Besti
   const [banned, setBanned] = useState<number | null>(null);
   const [building, setBuilding] = useState(false);
   const [search, setSearch] = useState('');
+  const [book, setBook] = useState<SkillBook | null>(null);
+  useEffect(() => { loadSkills().then(setBook).catch((e: Error) => setError(e.message)); }, []);
   useEffect(() => { loadKits().then(setKits).catch((e: Error) => setError(e.message)); }, []);
   const arena = useMemo(() => arenaAccount(account), [account]);
 
   const fighters = useMemo(() => {
-    if (!kits) return [];
+    if (!kits || !book) return [];
     const cited = new Set(CITED.monsters.map((m) => m.join('/')));
     const best = new Map<string, Fighter>();
     for (const unit of arena.units.filter((u) => u.stars === 6)) {
       const monster = bestiary(unit.master);
       const key = `${monster.name}/${monster.element}`;
       const runes = arena.runes.filter((r) => r.unit === unit.id);
-      const fighter = { unit, runes: runes.length, spd: buildStats(unit.base, runes, arena.artifacts.filter((a) => a.unit === unit.id)).total.spd, roles: kits.roles(unit.master), cited: cited.has(key) };
+      const { spd, res } = buildStats(unit.base, runes, arena.artifacts.filter((a) => a.unit === unit.id)).total;
+      const fighter = { unit, runes: runes.length, spd, res, roles: kits.roles(unit.master), cited: cited.has(key) };
       const known = best.get(key);
       if (!known || fighter.runes > known.runes) best.set(key, fighter);
     }
@@ -41,7 +47,7 @@ export const Arena = ({ account, bestiary }: { account: Account; bestiary: Besti
   }, [arena, bestiary, kits]);
 
   if (error) return <p className="notice bad" role="alert">{error}</p>;
-  if (!kits) return <p className="empty">Chargement…</p>;
+  if (!kits || !book) return <p className="empty">Chargement…</p>;
 
   const byId = new Map(fighters.map((f) => [f.unit.id, f]));
   const team = picks.map((id) => byId.get(id)!);
@@ -71,6 +77,7 @@ export const Arena = ({ account, bestiary }: { account: Account; bestiary: Besti
       return { name: m.name, element: m.element!, master: f.unit.master, goal: m.archetype === 'Attack' ? 'damage' : m.archetype === 'Support' ? 'speed' : 'tank' };
     }),
   };
+  const piece = (f: Fighter): Piece => ({ key: String(f.unit.id), monster: bestiary(f.unit.master), skills: book.of(f.unit.master), spd: f.spd, res: f.res });
   const soon = Date.now() < Date.parse(SEASON.starts);
 
   return (
@@ -136,6 +143,7 @@ export const Arena = ({ account, bestiary }: { account: Account; bestiary: Besti
             {playing.map((f) => <li key={f.unit.id}><Portrait monster={bestiary(f.unit.master)} size={48} /><b>{f.spd}</b></li>)}
           </ol>
           {leaders.length > 0 && <p>Leader possible : {leaders.map(({ f, text }) => `${name(f)} (${text})`).join(', ')}.</p>}
+          <Coach team={playing.map(piece)} pool={fighters.filter((f) => f.runes === 6 && !picks.includes(f.unit.id)).map(piece)} book={book} bestiary={bestiary} add={team.length < SIZE ? (key) => toggle(Number(key)) : null} />
           {team.length === SIZE && !building && <div className="actions"><button type="button" className="primary" onClick={() => setBuilding(true)}>Améliorer leurs runes de World Arena</button></div>}
           {building && team.length === SIZE && <TeamBuilder key={picks.join()} account={arena} bestiary={bestiary} team={custom} chosen={picks} />}
         </>

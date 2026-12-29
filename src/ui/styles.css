@@ -229,3 +229,28 @@ a { color: var(--gold); }
 .member p.chips { align-items: center; }
 h4 { margin: 14px 0 6px; font-size: 14px; color: var(--soft); }
 .grid small.bad, .teams small.bad { color: var(--bad); }
+
+/* Lexique et coach */
+.term { position: relative; cursor: help; text-decoration: underline dotted var(--gold); text-underline-offset: 3px; }
+.tip { display: none; position: absolute; z-index: 3; left: 0; top: calc(100% + 6px); width: 270px; padding: 12px 14px; border: 1px solid var(--gold); border-radius: 12px; background: #10141a; color: var(--text); font-size: 14px; font-weight: 400; line-height: 1.45; text-align: left; box-shadow: 0 12px 32px rgb(0 0 0 / .6); }
+.tip b { display: block; color: var(--gold); } .tip i { display: block; color: var(--soft); font-style: normal; }
+.term:is(:hover, :focus) > .tip { display: block; }
+.proof { margin-right: 12px; }
+.coach { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+.coach > li { padding: 14px; border-radius: 14px; background: var(--panel); min-width: 0; }
+.coach h3 { margin: 0 0 8px; }
+.coach p { margin: 8px 0; }
+.duo { display: flex; align-items: center; gap: 10px; }
+.duo .arrow { width: 28px; }
+.danger .chips { align-items: center; margin-bottom: 8px; }
+.danger .chips button { padding: 3px 9px 3px 3px; font-size: 14px; }
+.danger p.ok { color: #7fd18b; }
+.opponents { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 48px; }
+.opponents button { display: grid; justify-items: center; padding: 4px; border: 0; background: none; }
+.picks { margin: 10px 0; }
+.picks button { padding: 3px 10px 3px 3px; font-size: 14px; }
+.ban { display: flex; align-items: center; gap: 14px; margin: 16px 0; padding: 14px; border: 2px solid var(--bad); border-radius: 14px; }
+.ban p { margin: 0; }
+.glossary { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.glossary > div { padding: 12px 14px; border-radius: 12px; background: var(--panel); }
+.glossary dt { font-weight: 600; color: var(--gold); } .glossary dd { margin: 4px 0 0; }

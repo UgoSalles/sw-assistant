@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { loadBestiary, type Bestiary } from '../gamedata/monsters';
 import { latestSnapshots, type Snapshot } from '../storage/db';
 import { Cairos } from './Cairos';
+import { Glossary } from './Glossary';
 import { Home } from './Home';
 import { Inferath } from './Inferath';
 import { Monsters } from './Monsters';
@@ -10,7 +11,7 @@ import { Arena } from './Arena';
 import { Runes } from './Runes';
 import { SettingsView } from './SettingsView';
 
-export const TABS = { home: 'Accueil', inferath: 'Inferath', arena: 'World Arena', cairos: 'Cairos', monsters: 'Monstres', runes: 'Runes', settings: 'Réglages' } as const;
+export const TABS = { home: 'Accueil', inferath: 'Inferath', arena: 'World Arena', cairos: 'Cairos', monsters: 'Monstres', runes: 'Runes', glossary: 'Lexique', settings: 'Réglages' } as const;
 export type Tab = keyof typeof TABS;
 
 export const App = () => {
@@ -32,6 +33,7 @@ export const App = () => {
   const screen = (key: Tab, { lookup, fetchedAt }: { lookup: Bestiary; fetchedAt: string }, all: Snapshot[]) => {
     if (key === 'home') return <Home snapshots={all} bestiary={lookup} open={go} />;
     if (key === 'settings') return <SettingsView bestiaryDate={fetchedAt} />;
+    if (key === 'glossary') return <Glossary />;
     if (!account) return empty;
     const Screen = { inferath: Inferath, arena: Arena, cairos: Cairos, monsters: Monsters, runes: Runes }[key];
     return <Screen key={account.exportedAt} account={account} bestiary={lookup} />;

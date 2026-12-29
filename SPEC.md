@@ -59,6 +59,8 @@ Import, Inferath, World Arena, Cairos et conseils en ligne, essayés avec un vra
 
 - Équipement de World Arena seulement (`arenaAccount`). Jamais d'équipe toute faite : cinq choix, rôles couverts, effet d'un bannissement, ordre de tour.
 - Rôles déduits des effets SWARFARM, sans la cible ni les conditions (estimé). Aucune statistique de victoire : SWLens et Lucksack interdisent la reprise, et les chiffres de METAMMO viennent de SWLens.
+- Coach (`src/engine/coach.ts`, demandé par ugo) : règles écrites à la main, appliquées aux effets des compétences (`public/data/skills.json`). Il dit pourquoi deux monstres vont ensemble, ce que les monstres d'en face font à l'équipe, qui bannir et quoi répondre. Chaque phrase montre la compétence qui la prouve. Limites : ni conditions, ni taux, ni runes adverses ; toujours « estimé ».
+- Lexique (`src/gamedata/glossary.ts`) : onglet, et mots soulignés expliqués au survol.
 - À revoir après le 2027-01-04 (saison 40) : note de version, liste `CITED`.
 
 ## Cairos

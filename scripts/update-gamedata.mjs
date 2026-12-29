@@ -36,11 +36,18 @@ const monsters = {};
 const kits = {};
 const effects = {};
 const skillMax = {};
+const texts = {};
+const sheets = {};
 for (const m of rows) {
   // [nom, élément, étoiles de naissance, type, niveau d'éveil, image]
   monsters[m.com2us_id] = [m.name, m.element, m.natural_stars, m.archetype, m.awaken_level, m.image_filename];
   const own = m.skills.map((id) => skills.get(id)).filter(Boolean);
   for (const s of own) skillMax[s.com2us_id] = s.max_level;
+  if (m.awaken_level > 0) {
+    // Fiches lues par le coach : [nom, emplacement, passive, recharge, zone, [[effet, « s » si sur soi]], texte du jeu]
+    sheets[m.com2us_id] = own.map((s) => s.com2us_id);
+    for (const s of own) texts[s.com2us_id] = [s.name, s.slot, s.passive ? 1 : 0, s.cooltime ?? 0, s.aoe ? 1 : 0, s.effects.map((e) => [e.effect.id, e.self_effect ? 's' : '']), s.description];
+  }
   const ids = new Set();
   for (const { effect } of own.flatMap((s) => s.effects)) {
     effects[effect.id] = [effect.name, effect.type];
@@ -56,3 +63,4 @@ for (const m of rows) {
 
 await save('monsters.json', 'monsters', 1000, { monsters });
 await save('kits.json', 'kits', 1000, { effects, skillMax, kits });
+await save('skills.json', 'monsters', 1000, { skills: texts, monsters: sheets });
