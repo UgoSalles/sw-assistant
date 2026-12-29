@@ -19,7 +19,9 @@
 
 - [ ] Noms des champs supposés (`tests/fixture.ts`), surtout World Arena.
 - [ ] Statistiques de 10 monstres identiques au jeu : arrondis, bonus de sets, artéfacts.
-- [ ] Règles des sets Intangible et Immemorial ; reliques.
+- [x] Champs lus dans un vrai export le 2026-12-29 : monstres, stockage (`building_master_id` 25 et `unit_storage_normal_list`), qualité d'origine (`extra`), artéfacts, reliques, decks, dernières équipes (`deck_recent_list`).
+- [ ] Effets des reliques : codes déduits de l'export et de gacha.gg, à comparer au jeu. Leur bonus n'est pas dans les statistiques.
+- [x] Intangible (code 25) complète un seul set. Immemorial : meules et gemmes (code 99), pas un set.
 - [ ] Numéro du donjon et temps d'un combat d'Inferath.
 
 ## À vérifier sur le Mac
@@ -29,12 +31,19 @@
 - [ ] Le certificat approuvé pour SSL seulement suffit au jeu (l'aide de SWEX dit « tout approuver »).
 - [ ] Essayer un réglage de proxy automatique (PAC) limité aux serveurs du jeu, qui éviterait de changer le réseau.
 
+## Écrans Monstres et Runes
+
+- Ordre du jeu : Eau, Feu, Vent, Lumière, Ténèbres, puis étoiles et niveau. L'île et le stockage sont séparés ; la recherche regarde partout.
+- Fiche : équipement autour du monstre, détail au survol, au clic ou au clavier, équipement World Arena à part.
+- Miniatures et symboles de sets : dessins de Com2uS, affichés depuis SWARFARM et jamais copiés dans ce dépôt. Aucune autorisation écrite trouvée. Hors connexion, une initiale les remplace.
+- Les champs ajoutés à l'export sont facultatifs : les anciens exports restent lisibles.
+
 ## Inferath
 
 - Référence : Fran, Frodo, Raoq, Icaru, « moins de 80 s » en automatique (description de la vidéo de KasperxP, 2026-03-15 ; ni sets, ni statistiques, ni nombre de combats). Les autres vidéos trouvées ne nomment pas leur équipe dans leur texte. Une vidéo ne peut pas être regardée par Claude : une capture des runes de l'auteur aiderait.
 - Remplaçants : classés par effets de compétences communs (SWARFARM), confiance « estimé ». Ni puissance, ni conditions, ni recharge comparées.
 - Optimiseur (`src/engine/optimizer.ts`, dans un Web Worker) : l'équipe se sert dans l'ordre dégâts, vitesse, survie. Il respecte d'abord les seuils, puis l'objectif. Bon résultat, pas toujours le meilleur possible. Par défaut : set de 4 et vitesse actuels du monstre.
-- Toutes les runes du compte sont utilisables, même portées par un autre monstre (présélections, v9.2.0), sauf celles des monstres verrouillés. Les sets Intangible et Immemorial sont exclus tant que leur règle n'est pas vérifiée.
+- Toutes les runes du compte sont utilisables, même portées par un autre monstre (présélections, v9.2.0), sauf celles des monstres verrouillés. Les runes Intangible ne sont pas encore utilisées par l'optimiseur.
 - Reste à faire : ordre de tour, chronos mesurés (`combats.jsonl`), menus du jeu (captures), niveau et étoiles visés, runes à améliorer.
 
 ## Appli Mac

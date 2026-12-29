@@ -36,8 +36,8 @@ const monsters = {};
 const kits = {};
 const effects = {};
 for (const m of rows) {
-  // [nom, élément, étoiles de naissance, type, niveau d'éveil]
-  monsters[m.com2us_id] = [m.name, m.element, m.natural_stars, m.archetype, m.awaken_level];
+  // [nom, élément, étoiles de naissance, type, niveau d'éveil, image]
+  monsters[m.com2us_id] = [m.name, m.element, m.natural_stars, m.archetype, m.awaken_level, m.image_filename];
   const own = m.skills.map((id) => skills.get(id)).filter(Boolean);
   const ids = new Set();
   for (const { effect } of own.flatMap((s) => s.effects)) {

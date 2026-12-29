@@ -15,7 +15,7 @@ git clone https://github.com/UgoSalles/sw-assistant.git
 sw-assistant/mac/construire.sh
 ```
 
-« Assistant Summoners War » apparaît dans `Documents/summoners war`. L'appli est construite sur le Mac, donc macOS ne la bloque pas.
+« Assistant Summoners War » apparaît dans Applications. L'appli est construite sur le Mac, donc macOS ne la bloque pas.
 
 3. Facultatif, pour envoyer l'export à l'iPhone : créer [deux clés à accès limité](https://github.com/settings/personal-access-tokens/new), réservées au dépôt `sw-data`, droit « Contents ». Celle en lecture et écriture va dans `mac/Ajouter ma clé GitHub.command`, celle en lecture seule dans les Réglages de l'appli, sur l'iPhone.
 

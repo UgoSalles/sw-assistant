@@ -9,6 +9,8 @@ export interface Rune {
   set: number;
   grade: number;
   quality: number;
+  /** Qualité d'origine, inconnue dans les exports faits avant le 29 décembre 2026. */
+  origin?: number | null;
   level: number;
   main: Effect;
   innate: Effect | null;
@@ -22,9 +24,27 @@ export interface Artifact {
   attribute: number;
   style: number;
   quality: number;
+  origin?: number;
   level: number;
   main: Effect;
   subs: Effect[];
+}
+
+export interface Relic {
+  id: number;
+  type: number;
+  level: number;
+  durability: number;
+  main: [stat: number, percent: number];
+  sub: [type: number, per: number, value: number];
+}
+
+export interface Deck {
+  type: number;
+  sub: number;
+  units: number[];
+  leader: number | null;
+  equip: { unit: number; runes: number[]; artifacts: number[] }[];
 }
 
 export interface Stats {
@@ -44,6 +64,7 @@ export interface Unit {
   stars: number;
   level: number;
   stored: boolean;
+  relic?: number | null;
   base: Stats;
   skills: [number, number][];
 }
@@ -61,6 +82,12 @@ export interface Account {
   artifacts: Artifact[];
   worldArena: { runes: Equipped[]; artifacts: Equipped[] };
   sections: string[];
+  // Absents des exports faits avant le 29 décembre 2026.
+  relics?: Relic[];
+  crafts?: [kind: number, code: number, amount: number][];
+  decks?: Deck[];
+  recent?: Deck[];
+  siege?: Deck[];
 }
 
 /** Accepte l'export complet de SWEX ou le fichier déjà allégé par le plugin. */

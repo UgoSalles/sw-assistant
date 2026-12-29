@@ -201,8 +201,8 @@ export const Inferath = ({ account, bestiary }: { account: Account; bestiary: Be
                     <summary>Voir les six runes</summary>
                     <div className="cards">
                       {build.runes.map((r) => {
-                        const holder = r.unit === null ? 'libre' : r.unit === unit.id ? 'déjà posée' : `sur ${units.has(r.unit) ? name(units.get(r.unit)!) : 'un autre monstre'}`;
-                        return <RuneCard key={r.id} rune={r} holder={holder} />;
+                        if (r.unit === unit.id) return <RuneCard key={r.id} rune={r} note="Déjà posée" />;
+                        return <RuneCard key={r.id} rune={r} holder={r.unit !== null && units.has(r.unit) ? bestiary(units.get(r.unit)!.master) : undefined} note="Libre" />;
                       })}
                     </div>
                   </details>

@@ -53,10 +53,15 @@ export const SETS: Record<number, RuneSet> = {
   24: { name: 'Seal', size: 2 },
 };
 
-/** Sets dont la règle de complément n'est pas encore vérifiée dans le jeu. */
-export const SPECIAL_SETS: Record<number, string> = { 25: 'Intangible', 99: 'Immemorial' };
+/** Remplace la rune qui manque à un seul set. Une par monstre (gacha.gg, relevé le 2026-12-28). */
+export const INTANGIBLE = 25;
+export const setName = (id: number) => SETS[id]?.name ?? (id === INTANGIBLE ? 'Intangible' : `Set ${id}`);
 
-export const setName = (id: number) => SETS[id]?.name ?? SPECIAL_SETS[id] ?? `Set ${id}`;
+export const QUALITIES: Record<number, string> = { 1: 'Normale', 2: 'Magique', 3: 'Rare', 4: 'Héroïque', 5: 'Légendaire' };
+/** Les runes anciennes ont une qualité de 11 à 15. */
+export const plainQuality = (quality: number) => (quality > 10 ? quality - 10 : quality);
+/** Statistiques qui acceptent une meule. */
+export const GRINDABLE = new Set([1, 2, 3, 4, 5, 6, 8]);
 
 /** Maximum d'une statistique secondaire sur une rune 6★ (SWEX 1.1.0). */
 export const SUB_MAX: Record<number, number> = { 1: 1875, 2: 40, 3: 100, 4: 40, 5: 100, 6: 40, 8: 30, 9: 30, 10: 35, 11: 40, 12: 40 };

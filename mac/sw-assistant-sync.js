@@ -49,6 +49,8 @@ var trimRune = (r, unitId) => ({
   set: r.set_id,
   grade: r.class,
   quality: r.rank,
+  // Qualité d'origine, avant les améliorations.
+  origin: r.extra ?? null,
   level: r.upgrade_curr,
   main: r.pri_eff,
   innate: r.prefix_eff && r.prefix_eff[0] ? r.prefix_eff : null,
@@ -61,17 +63,23 @@ var trimArtifact = (a, unitId) => ({
   type: a.type,
   attribute: a.attribute,
   style: a.unit_style,
-  quality: a.natural_rank,
+  quality: a.rank ?? a.natural_rank,
+  origin: a.natural_rank,
   level: a.level,
   main: a.pri_effect,
   subs: list(a.sec_effects)
 });
+var trimRelic = (r) => ({ id: r.rid, type: r.type, level: r.upgrade_curr, durability: r.durability, main: r.pri_effect, sub: r.sec_effect });
+var trimEquip = (e) => list(e).map((x) => ({ unit: x.unit_id, runes: list(x.rune_id_list), artifacts: list(x.artifact_id_list) }));
+var trimDeck = (d, type, sub) => ({ type, sub, units: list(d.unit_id_list).map((u) => u?.unit_id ?? u).filter(Boolean), leader: d.leader_unit_id || null, equip: trimEquip(d.equip) });
 var pairs = (v, idKey) => list(v).filter((x) => x && x[idKey] && x.occupied_id).map((x) => ({ id: x[idKey], unit: x.occupied_id }));
 function trimExport(raw, exportedAt) {
   if (!raw || typeof raw !== "object" || !raw.unit_list || !raw.runes) {
     throw new Error("Ce fichier n'est pas un export de compte SWEX : monstres ou runes absents.");
   }
-  const units = list(raw.unit_list);
+  const extra = list(raw.unit_storage_normal_list);
+  const second = new Set(extra.map((u) => u.unit_id));
+  const units = [...list(raw.unit_list).filter((u) => !second.has(u.unit_id)), ...extra];
   const storage = list(raw.building_list).find((b) => b.building_master_id === 25);
   const runes = /* @__PURE__ */ new Map();
   const artifacts = /* @__PURE__ */ new Map();
@@ -89,7 +97,8 @@ function trimExport(raw, exportedAt) {
       master: u.unit_master_id,
       stars: u.class,
       level: u.unit_level,
-      stored: Boolean(storage && u.building_id === storage.building_id),
+      stored: second.has(u.unit_id) || Boolean(storage && u.building_id === storage.building_id),
+      relic: list(u.relics)[0]?.rid ?? null,
       base: {
         hp: u.con * 15,
         atk: u.atk,
@@ -108,6 +117,13 @@ function trimExport(raw, exportedAt) {
       runes: pairs(raw.world_arena_rune_equip_list, "rune_id"),
       artifacts: pairs(raw.world_arena_artifact_equip_list, "artifact_id")
     },
+    relics: list(raw.relics).map(trimRelic),
+    // Meules et gemmes : [sorte, code, quantité].
+    crafts: list(raw.rune_craft_item_list).map((c) => [c.craft_type, c.craft_type_id, c.amount]),
+    decks: list(raw.deck_list).map((d) => trimDeck(d, d.deck_type, d.deck_seq)),
+    // Dernière équipe jouée dans chaque contenu.
+    recent: list(raw.deck_recent_list).map((d) => trimDeck(d, d.type, d.sub_type)),
+    siege: list(raw.guildsiege_defense_deck_unit_list).map((d) => trimDeck({ ...d, equip: raw.guildsiege_defense_deck_equip_list?.[d.deck_id]?.equip }, 0, d.deck_id)),
     // Noms des rubriques seulement, jamais leur contenu : sert à repérer présélections et reliques.
     sections: Object.keys(raw).sort()
   };

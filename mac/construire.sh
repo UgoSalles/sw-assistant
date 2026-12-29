@@ -1,8 +1,8 @@
 #!/bin/bash
-# Construit l'appli Mac. Usage : construire.sh [dossier d'arrivée], par défaut le dossier qui contient le projet.
+# Construit l'appli Mac. Usage : construire.sh [dossier d'arrivée], par défaut le dossier Applications.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-out="${1:-$(dirname "$(dirname "$here")")}"
+out="${1:-/Applications}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 app="$work/Assistant Summoners War.app"

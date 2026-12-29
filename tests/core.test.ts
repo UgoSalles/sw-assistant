@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { buildStats, isAncient, runeEfficiency } from '../src/engine/stats';
+import { relicEffect } from '../src/gamedata/equipment';
 import { readAccount } from '../src/import/account';
 import { diffAccounts } from '../src/import/diff';
 import { db, latestSnapshots, saveAccount } from '../src/storage/db';
@@ -11,14 +12,23 @@ const load = (raw: object = rawExport(), date = '2026-12-28T10:00:00.000Z') => r
 describe('import', () => {
   it('ne garde aucune donnée personnelle', () => {
     const text = JSON.stringify(load());
-    for (const secret of ['SECRET', 'PSEUDO', 'AMI', '"FR"', 'wizard_id']) expect(text).not.toContain(secret);
+    for (const secret of ['SECRET', 'PSEUDO', 'AMI', '"FR"', 'NOM', 'wizard_id']) expect(text).not.toContain(secret);
   });
   it('rassemble runes équipées, libres et World Arena', () => {
     const a = load();
     expect(a.runes).toHaveLength(7);
     expect(a.runes.find((r) => r.id === 7)?.unit).toBeNull();
     expect(a.worldArena.runes).toEqual([{ id: 7, unit: 1 }]);
-    expect(a.units.map((u) => u.stored)).toEqual([false, true]);
+    expect(a.units.map((u) => u.stored)).toEqual([false, true, true]);
+  });
+  it('garde qualité d’origine, relique, decks et meules', () => {
+    const a = load();
+    expect(a.runes[0]).toMatchObject({ quality: 5, origin: 4 });
+    expect(a.units[0]!.relic).toBe(50);
+    expect(relicEffect(a.relics![0]!)).toBe('PV +2 % par tranche de 2 000 DEF'.replace('2 000', (2000).toLocaleString('fr-FR')));
+    expect(a.decks![0]).toEqual({ type: 6, sub: 1, units: [1, 2], leader: 1, equip: [{ unit: 1, runes: [1, 2], artifacts: [90] }] });
+    expect(a.recent![0]).toMatchObject({ type: 3, sub: 1901, units: [1] });
+    expect(a.crafts).toEqual([[2, 130805, 3]]);
   });
   it('relit le fichier allégé à l’identique', () => expect(load(load())).toEqual(load()));
   it('refuse les fichiers étrangers', () => {
@@ -39,6 +49,13 @@ describe('statistiques', () => {
     // 700 + 3 × 63 % + 160
     expect(s.total.atk).toBe(700 + 1323 + 160);
     expect(s.total.cr).toBe(15 + 60 + 12);
+  });
+  it('complète un seul set avec une rune Intangible', () => {
+    const runes = load().runes.filter((r) => r.unit === 1);
+    const swap = (slots: number[]) => buildStats(load().units[0]!.base, runes.map((r) => (slots.includes(r.slot) ? { ...r, set: 25 } : r)), []);
+    expect(swap([1])).toMatchObject({ uncertain: false });
+    expect(swap([1]).sets.sort()).toEqual(['Blade', 'Swift']);
+    expect(buildStats(load().units[0]!.base, runes.slice(3).map((r, i) => (i === 0 ? { ...r, set: 25 } : i === 1 ? { ...r, set: 15 } : r)), []).uncertain).toBe(true);
   });
   it('reconnaît une rune ancienne et calcule son efficacité', () => {
     const r = load().runes.find((x) => x.id === 7)!;

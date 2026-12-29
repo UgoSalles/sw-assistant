@@ -1,5 +1,5 @@
 import type { Artifact, Rune, Stats } from '../import/account';
-import { EFFECTS, MAIN_MAX, SETS, SPECIAL_SETS, SUB_MAX, type StatKey } from '../gamedata/runes';
+import { EFFECTS, MAIN_MAX, SETS, INTANGIBLE, SUB_MAX, type StatKey } from '../gamedata/runes';
 
 const KEYS: StatKey[] = ['hp', 'atk', 'def', 'spd', 'cr', 'cd', 'res', 'acc'];
 const ARTIFACT_MAIN: Record<number, StatKey> = { 100: 'hp', 101: 'atk', 102: 'def' };
@@ -31,6 +31,14 @@ export const buildStats = (base: Stats, runes: Rune[], artifacts: Artifact[]): B
     if (stat) flat[stat] += artifact.main[1];
   }
 
+  // Une rune Intangible complète le set auquel il manque une seule rune.
+  let unsure = runes.some((r) => !SETS[r.set] && r.set !== INTANGIBLE);
+  if (counts.has(INTANGIBLE)) {
+    const short = [...counts].filter(([id, count]) => SETS[id] && count % SETS[id].size === SETS[id].size - 1);
+    if (short.length === 1) counts.set(short[0]![0], short[0]![1] + 1);
+    else if (short.length > 1) unsure = true;
+  }
+
   const sets: string[] = [];
   for (const [id, count] of counts) {
     const set = SETS[id];
@@ -47,7 +55,7 @@ export const buildStats = (base: Stats, runes: Rune[], artifacts: Artifact[]): B
     bonus[key] = Math.ceil((base[key] * percent[key]) / 100) + flat[key];
     total[key] = base[key] + bonus[key];
   }
-  return { total, bonus, sets, uncertain: runes.some((r) => !SETS[r.set] || r.set in SPECIAL_SETS) };
+  return { total, bonus, sets, uncertain: unsure };
 };
 
 /** Efficacité actuelle, même formule que SWEX (meules comprises). 100 % = quatre améliorations parfaites, sans gemme ni meule. */

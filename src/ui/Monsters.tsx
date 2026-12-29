@@ -1,97 +1,74 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
-import { buildStats } from '../engine/stats';
 import { ELEMENT_LABELS, type Bestiary, type Element } from '../gamedata/monsters';
-import { STAT_LABELS, type StatKey } from '../gamedata/runes';
 import type { Account, Unit } from '../import/account';
-import { readLocks, setLock } from '../storage/db';
-import { RuneCard } from './RuneCard';
+import { MonsterSheet } from './MonsterSheet';
+import { Portrait } from './Portrait';
 
-const PAGE = 60;
-const isPercent = (key: StatKey) => key === 'cr' || key === 'cd' || key === 'res' || key === 'acc';
-
-const Detail = ({ unit, account, bestiary, close }: { unit: Unit; account: Account; bestiary: Bestiary; close: () => void }) => {
-  const monster = bestiary(unit.master);
-  const locked = useLiveQuery(readLocks)?.some((l) => l.unit === unit.id) ?? false;
-  const runes = account.runes.filter((r) => r.unit === unit.id).sort((a, b) => a.slot - b.slot);
-  const artifacts = account.artifacts.filter((a) => a.unit === unit.id);
-  const { total, bonus, sets, uncertain } = buildStats(unit.base, runes, artifacts);
-  return (
-    <>
-      <button type="button" className="back" onClick={close}>Retour aux monstres</button>
-      <h1>{monster.name}</h1>
-      <p className="lead">
-        {monster.element && ELEMENT_LABELS[monster.element]} · {unit.stars}★ niveau {unit.level}
-        {sets.length > 0 && <> · {sets.join(', ')}</>}
-      </p>
-      <table className="stats">
-        <tbody>
-          {(Object.keys(STAT_LABELS) as StatKey[]).map((key) => (
-            <tr key={key}>
-              <th scope="row">{STAT_LABELS[key]}</th>
-              <td>{total[key].toLocaleString('fr-FR')}{isPercent(key) && ' %'}</td>
-              <td className="bonus">{unit.base[key].toLocaleString('fr-FR')} +{bonus[key].toLocaleString('fr-FR')}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="hint">
-        Calcul de l'appli, pas encore vérifié avec ton jeu. Les reliques et les bonus de combat ne sont pas comptés.
-        {uncertain && ' Ce monstre porte un set spécial que je ne sais pas encore calculer.'}
-      </p>
-      <label className="check">
-        <input type="checkbox" checked={locked} onChange={(e) => void setLock(unit.id, e.target.checked)} />
-        Ne pas toucher à ses runes
-      </label>
-      <h2>Runes</h2>
-      {runes.length === 0 ? <p className="empty">Aucune rune équipée.</p> : <div className="cards">{runes.map((r) => <RuneCard key={r.id} rune={r} />)}</div>}
-    </>
-  );
-};
+const ELEMENTS = Object.keys(ELEMENT_LABELS) as Element[];
+const PLACES = { active: 'Sur l’île', stored: 'Au stockage' } as const;
+type Place = keyof typeof PLACES;
 
 export const Monsters = ({ account, bestiary }: { account: Account; bestiary: Bestiary }) => {
   const [query, setQuery] = useState('');
-  const [element, setElement] = useState<Element | ''>('');
-  const [shown, setShown] = useState(PAGE);
+  const [element, setElement] = useState<Element | null>(null);
+  const [place, setPlace] = useState<Place>('active');
   const [open, setOpen] = useState<number | null>(null);
 
   const rows = useMemo(() => {
-    const runeCount = new Map<number, number>();
-    for (const r of account.runes) if (r.unit) runeCount.set(r.unit, (runeCount.get(r.unit) ?? 0) + 1);
+    const runes = new Map<number, number>();
+    for (const r of account.runes) if (r.unit) runes.set(r.unit, (runes.get(r.unit) ?? 0) + 1);
     return account.units
-      .map((unit) => ({ unit, monster: bestiary(unit.master), runes: runeCount.get(unit.id) ?? 0 }))
+      .map((unit) => ({ unit, monster: bestiary(unit.master), runes: runes.get(unit.id) ?? 0 }))
       .sort((a, b) => b.unit.stars - a.unit.stars || b.unit.level - a.unit.level || b.runes - a.runes || a.monster.name.localeCompare(b.monster.name));
   }, [account, bestiary]);
 
   const selected = open === null ? undefined : account.units.find((u) => u.id === open);
-  if (selected) return <Detail unit={selected} account={account} bestiary={bestiary} close={() => setOpen(null)} />;
+  if (selected) return <MonsterSheet key={selected.id} unit={selected} account={account} bestiary={bestiary} close={() => setOpen(null)} />;
 
   const text = query.trim().toLocaleLowerCase('fr');
-  const found = rows.filter((r) => (!element || r.monster.element === element) && r.monster.name.toLocaleLowerCase('fr').includes(text));
+  const isStored = (u: Unit): Place => (u.stored ? 'stored' : 'active');
+  // Une recherche regarde partout : pas besoin de savoir où le monstre est rangé.
+  const matching = rows.filter((r) => r.monster.name.toLocaleLowerCase('fr').includes(text) && (!element || r.monster.element === element));
+  const found = text ? matching : matching.filter((r) => isStored(r.unit) === place);
+  const count = (p: Place) => matching.filter((r) => isStored(r.unit) === p).length;
 
   return (
     <>
       <h1>Monstres</h1>
-      <div className="filters">
-        <input type="search" aria-label="Chercher un monstre" placeholder="Chercher un monstre" value={query} onChange={(e) => { setQuery(e.target.value); setShown(PAGE); }} />
-        <select aria-label="Élément" value={element} onChange={(e) => { setElement(e.target.value as Element | ''); setShown(PAGE); }}>
-          <option value="">Tous les éléments</option>
-          {(Object.keys(ELEMENT_LABELS) as Element[]).map((e) => <option key={e} value={e}>{ELEMENT_LABELS[e]}</option>)}
-        </select>
-      </div>
-      <p className="hint">{found.length} monstres</p>
-      <ul className="rows">
-        {found.slice(0, shown).map(({ unit, monster, runes }) => (
-          <li key={unit.id}>
-            <button type="button" onClick={() => setOpen(unit.id)}>
-              <i className={`dot ${monster.element ?? ''}`} aria-hidden="true" />
-              <span className="name">{monster.name}<small>{monster.element && ELEMENT_LABELS[monster.element]}{unit.stored && ' · entrepôt'}</small></span>
-              <span className="meta">{unit.stars}★ niv. {unit.level}<small>{runes}/6 runes</small></span>
-            </button>
-          </li>
+      <div className="segments" role="group" aria-label="Rangement">
+        {(Object.keys(PLACES) as Place[]).map((p) => (
+          <button key={p} type="button" aria-pressed={!text && place === p} onClick={() => { setPlace(p); setQuery(''); }}>{PLACES[p]} <small>{count(p)}</small></button>
         ))}
-      </ul>
-      {found.length > shown && <button type="button" className="secondary" onClick={() => setShown(shown + PAGE)}>Afficher plus</button>}
+      </div>
+      <div className="toolbar">
+        <div className="chips" role="group" aria-label="Élément">
+          <button type="button" aria-pressed={!element} onClick={() => setElement(null)}>Tous</button>
+          {ELEMENTS.map((e) => (
+            <button key={e} type="button" aria-pressed={element === e} onClick={() => setElement(element === e ? null : e)}><i className={`dot ${e}`} aria-hidden="true" />{ELEMENT_LABELS[e]}</button>
+          ))}
+        </div>
+        <input type="search" aria-label="Chercher un monstre" placeholder="Chercher un monstre" value={query} onChange={(e) => setQuery(e.target.value)} />
+      </div>
+      {found.length === 0 && <p className="empty">Aucun monstre ici.</p>}
+      {[...ELEMENTS, null].map((e) => {
+        const group = found.filter((r) => r.monster.element === e);
+        return group.length > 0 && (
+          <section key={e ?? 'autre'}>
+            <h2 className="element"><i className={`dot ${e ?? ''}`} aria-hidden="true" />{e ? ELEMENT_LABELS[e] : 'Inconnus'} <small>{group.length}</small></h2>
+            <ul className="grid">
+              {group.map(({ unit, monster, runes }) => (
+                <li key={unit.id}>
+                  <button type="button" onClick={() => setOpen(unit.id)} aria-label={`${monster.name}, ${unit.stars} étoiles, niveau ${unit.level}, ${runes} runes${unit.stored ? ', au stockage' : ''}`}>
+                    <Portrait monster={monster} unit={unit} />
+                    <span className="label">{monster.name}</span>
+                    <span className={runes === 6 ? 'pips full' : 'pips'} aria-hidden="true">{runes > 0 ? `${runes}/6 runes` : 'sans rune'}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </>
   );
 };
