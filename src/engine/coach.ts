@@ -139,11 +139,13 @@ export const threats = (mine: Piece[], against: Piece[]): Threat[] =>
     return [{ rule, title: d.title, from: proofs.map((p) => p.who), hits, why: d.why(hits.map(n).join(', '), mine), answer: d.answer, proofs, help: d.help }];
   }).sort((a, b) => b.from.length - a.from.length);
 
-/** Le monstre adverse qui cumule le plus de problèmes pour toi. */
-export const banAdvice = (list: Threat[]) => {
+/** Le monstre adverse qui cumule le plus de problèmes pour toi. « precise » : contres nommés, qui pèsent plus qu'un effet général. */
+export const banAdvice = (list: Threat[], precise: { by: Piece; text: string }[] = []) => {
   const count = new Map<Piece, string[]>();
   for (const t of list) for (const p of t.from) count.set(p, [...(count.get(p) ?? []), t.title]);
-  const [best] = [...count].sort((a, b) => b[1].length - a[1].length);
+  const weight = new Map<Piece, number>([...count].map(([p, reasons]) => [p, reasons.length]));
+  for (const { by, text } of precise) { count.set(by, [text, ...(count.get(by) ?? [])]); weight.set(by, (weight.get(by) ?? 0) + 2); }
+  const [best] = [...count].sort((a, b) => weight.get(b[0])! - weight.get(a[0])!);
   return best ? { piece: best[0], reasons: best[1] } : null;
 };
 
