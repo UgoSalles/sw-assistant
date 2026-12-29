@@ -84,7 +84,7 @@ export const Arena = ({ account, bestiary }: { account: Account; bestiary: Besti
     <>
       <h1>World Arena</h1>
       <div className="notice">
-        <b>{soon ? `Saison 40 le ${new Date(SEASON.starts).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}` : 'Saison 40'}</b> : adversaire caché pendant les choix, Violent moins fort dans la durée (minimum 12 % → 7 %).
+        <b>{soon ? `Saison 40 le ${new Date(SEASON.starts).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}` : 'Saison 40'}</b> : pseudo et grade adverses cachés jusqu’au combat, Violent moins fort dans la durée (minimum 12 % → 7 %).
         {' '}<SourceLine source={SEASON.source} />
       </div>
 

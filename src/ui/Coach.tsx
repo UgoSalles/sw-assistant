@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { answers, banAdvice, synergies, threats, type Piece, type Reason, type Threat } from '../engine/coach';
-import { CITED } from '../gamedata/arena';
+import { CITED, NOTES } from '../gamedata/arena';
 import type { Bestiary } from '../gamedata/monsters';
 import type { Skill, SkillBook } from '../gamedata/skills';
 import { Portrait } from './Portrait';
@@ -47,6 +47,15 @@ export const Coach = ({ team, pool, book, bestiary, add }: { team: Piece[]; pool
   const ban = against.length ? banAdvice(dangers) : null;
   const theirs = synergies(against, 3);
 
+  const note = (p: Piece) => NOTES[`${p.monster.name}/${p.monster.element}`];
+  const Note = ({ who, side }: { who: Piece; side: 'mine' | 'theirs' }) => {
+    const found = note(who)!;
+    const skill = who.skills.find((s) => s.slot === found.slot);
+    return <li className="reason"><span className="duo"><Portrait monster={who.monster} size={56} /><b>{who.monster.name}</b></span><p><Rich text={found[side]} /></p>{skill && <small><Proof who={who} skill={skill} /></small>}</li>;
+  };
+  const special = team.filter(note);
+  const theirSpecial = against.filter(note);
+
   const Danger = ({ threat }: { threat: Threat }) => {
     const help = answers(threat.help, pool).slice(0, 4);
     return (
@@ -70,6 +79,8 @@ export const Coach = ({ team, pool, book, bestiary, add }: { team: Piece[]; pool
         </>
       )}
 
+      {special.length > 0 && <><h2>À savoir sur tes monstres</h2><ul className="coach">{special.map((p) => <Note key={p.key} who={p} side="mine" />)}</ul></>}
+
       <h2>En face</h2>
       <div className="opponents">
         {against.map((p) => <button key={p.key} type="button" aria-label={`Retirer ${p.monster.name}`} onClick={() => setEnemies((all) => all.filter((k) => k !== p.key))}><Portrait monster={p.monster} size={64} /><small>{p.monster.name}</small></button>)}
@@ -90,7 +101,7 @@ export const Coach = ({ team, pool, book, bestiary, add }: { team: Piece[]; pool
       )}
       {theirs.length > 0 && <><h2>Pourquoi ils jouent ça</h2><ul className="coach">{theirs.map((r) => <Pair key={`${r.rule}${r.from.key}${r.to.key}`} reason={r} />)}</ul></>}
       <h2>{against.length ? 'Ce qui va te gêner' : 'À surveiller en face'}</h2>
-      {dangers.length > 0 ? <ul className="coach">{dangers.map((t) => <Danger key={t.rule} threat={t} />)}</ul> : <p className="notice">Aucun problème repéré dans leurs compétences. Ça ne garantit pas la victoire.</p>}
+      {dangers.length > 0 ? <ul className="coach">{theirSpecial.map((p) => <Note key={p.key} who={p} side="theirs" />)}{dangers.map((t) => <Danger key={t.rule} threat={t} />)}</ul> : <p className="notice">Aucun problème repéré dans leurs compétences. Ça ne garantit pas la victoire.</p>}
       <p className="hint"><b className="tag">estimé</b> Déduit des effets de compétences, sans les runes adverses ni les conditions précises. Survole une compétence pour lire son texte du jeu, en anglais (SWARFARM, {new Date(book.fetchedAt).toLocaleDateString('fr-FR')}).</p>
     </>
   );

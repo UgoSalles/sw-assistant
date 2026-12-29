@@ -1,5 +1,6 @@
 /** Lexique. Les valeurs viennent des fiches d'effets de SWARFARM et du relevé des sets (2026-12-29). */
 export interface Entry { group: string; also?: string; text: string }
+// Mots de joueurs : relevé sourcé du 2026-12-29 (summonerswarskyarena.info, Ellia's Wiki, zapmindset, Rappy-World).
 
 export const GLOSSARY: Record<string, Entry> = {
   'baisse de DEF': { group: 'Effets nocifs', also: 'Defense Break', text: 'La DEF de la cible baisse de 70 % : tous tes coups font bien plus mal.' },
@@ -49,4 +50,22 @@ export const GLOSSARY: Record<string, Entry> = {
   'résistance': { group: 'Statistiques', also: 'Resistance', text: 'Aide à éviter les effets nocifs. Chance d’éviter : résistance moins précision adverse, au moins 15 %.' },
   'précision': { group: 'Statistiques', also: 'Accuracy', text: 'Aide à poser tes effets nocifs, malgré la résistance adverse.' },
   'deuxième éveil': { group: 'Statistiques', also: '2A, second awakening', text: 'Évolution qui renforce certains monstres 2★ et 3★ de naissance.' },
+  'AoE': { group: 'Mots de joueurs', also: 'Zone', text: 'Compétence qui touche toute une équipe.' },
+  'nuker': { group: 'Mots de joueurs', also: 'DD, damage dealer', text: 'Monstre qui inflige beaucoup de dégâts.' },
+  'tank': { group: 'Mots de joueurs', text: 'Monstre qui encaisse les dégâts.' },
+  'speed tune': { group: 'Mots de joueurs', text: 'Régler les VIT pour que l’équipe joue dans le bon ordre.' },
+  'outspeed': { group: 'Mots de joueurs', text: 'Jouer avant l’équipe adverse.' },
+  'cut': { group: 'Mots de joueurs', also: 'Cut in', text: 'Un ennemi s’intercale au milieu de ton enchaînement de tours.' },
+  'turn 1 / turn 2': { group: 'Mots de joueurs', also: 'T1, T2', text: 'T1 : vouloir jouer en premier. T2 : encaisser d’abord, répondre ensuite.' },
+  'proc': { group: 'Mots de joueurs', text: 'Effet qui se déclenche au hasard, comme un tour Violent.' },
+  'win condition': { group: 'Mots de joueurs', text: 'Ce qui te fait gagner le combat.' },
+  'flex': { group: 'Mots de joueurs', text: 'Monstre utile dans plusieurs plans.' },
+  'bait': { group: 'Mots de joueurs', text: 'Montrer une menace pour attirer le bannissement.' },
+  'RTA': { group: 'Mots de joueurs', text: 'Nom donné par les joueurs à la World Arena.' },
+  'méta': { group: 'Mots de joueurs', text: 'Ce qui est souvent joué et gagne en ce moment.' },
+  'nat 4 / nat 5': { group: 'Mots de joueurs', text: 'Monstre 4★ ou 5★ de naissance.' },
+  'LD': { group: 'Mots de joueurs', also: 'L&D', text: 'Monstres Lumière et Ténèbres.' },
+  'reapp': { group: 'Mots de joueurs', also: 'Reappraisal', text: 'Pierre qui relance les sous-statistiques d’une rune.' },
+  'stat innée': { group: 'Runes', also: 'Innate', text: 'Statistique bonus d’une rune, qu’on ne peut ni changer ni améliorer.' },
+  'dégâts continus': { group: 'Effets nocifs', also: 'DoT', text: 'La cible perd 5 % de ses PV max au début de chacun de ses tours.' },
 };

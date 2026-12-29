@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { banAdvice, synergies, threats, type Piece } from '../src/engine/coach';
+import { NOTES } from '../src/gamedata/arena';
 import { GLOSSARY } from '../src/gamedata/glossary';
 import { loadBestiary } from '../src/gamedata/monsters';
 import { loadSkills } from '../src/gamedata/skills';
@@ -31,8 +32,17 @@ it('dit ce qui gêne, qui bannir, et rien quand il n’y a rien', async () => {
   expect(banAdvice([])).toBeNull();
 });
 
+it('les compétences décisives existent au bon emplacement', async () => {
+  const p = await make();
+  for (const [master, key] of [[18913, 'Tiana/Wind'], [16613, 'Leo/Wind'], [21413, 'Triana/Wind'], [13812, 'Vanessa/Fire'], [14512, 'Perna/Fire']] as const) {
+    const piece = p(master);
+    expect(`${piece.monster.name}/${piece.monster.element}`).toBe(key);
+    expect(piece.skills.some((s) => s.slot === NOTES[key]!.slot)).toBe(true);
+  }
+});
+
 it('chaque mot souligné existe dans le lexique', () => {
-  const words = [...readFileSync('src/engine/coach.ts', 'utf8').matchAll(/\[\[([^\],]+)\]\]/g)].map((m) => m[1]!.split('|')[0]!);
+  const words = [...['src/engine/coach.ts', 'src/gamedata/arena.ts'].map((f) => readFileSync(f, 'utf8')).join().matchAll(/\[\[([^\],]+)\]\]/g)].map((m) => m[1]!.split('|')[0]!);
   expect(words.length).toBeGreaterThan(10);
   expect(words.filter((w) => !GLOSSARY[w])).toEqual([]);
 });
