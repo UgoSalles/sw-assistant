@@ -283,16 +283,6 @@ export const fillTemplate = (template: Template, account: Account, all: Fighter[
   };
 };
 
-export interface Fixed { unit: number; name: string; stat: Need['stat']; got: number; min?: number; max?: number }
-/** Seuils ratés par un monstre qui garde ses runes (défense d'arène ou verrou) : le calcul ne peut pas les corriger. */
-export const fixedGaps = (filled: Filled, account: Account, kept: Set<number>): Fixed[] =>
-  filled.team.members.flatMap((m, i) => {
-    const unit = account.units.find((u) => u.id === filled.units[i]);
-    if (!unit || !kept.has(unit.id)) return [];
-    const { total } = buildStats(unit.base, account.runes.filter((r) => r.unit === unit.id), account.artifacts.filter((a) => a.unit === unit.id));
-    return (m.needs ?? []).flatMap(({ stat, min, max }) => (total[stat] < (min ?? 0) || total[stat] > (max ?? Infinity) ? [{ unit: unit.id, name: m.name, stat, got: total[stat], ...(min && { min }), ...(max && { max }) }] : []));
-  });
-
 export const fillAll = (side: Template['side'], account: Account, all: Fighter[], bestiary: Bestiary, kits: Kits, index: Map<string, number>, kept?: ReadonlySet<number>) =>
   TEMPLATES.filter((t) => t.side === side).map((t) => fillTemplate(t, account, all, bestiary, kits, index, kept));
 

@@ -70,7 +70,7 @@ Import, Inferath, World Arena, Cairos et conseils en ligne, essayés avec un vra
 - Équipes dans `TEMPLATES` (`src/gamedata/arena.ts`) : par place, le premier choix puis les remplaçants cités par la source, sets, seuils, plan, points faibles, améliorations utiles, version plus facile. Relevées à la main. L'essentiel vient d'un guide d'août 2024 : l'écran le dit. « Leo lent » est composée par l'appli (estimé).
 - L'appli remplit chaque équipe avec le compte, calcule le verdict en arrière-plan, puis conseille la première jouable.
 - Vitesses (`topSpeed`, `followSpeeds`) : le monstre qui ouvre vise sa meilleure VIT possible avec les runes libres et les sets du guide (runes réservées et verrous exclus), ou sa VIT actuelle si elle est déjà meilleure. Les suivants ont un minimum et un maximum pour jouer juste derrière, totem et leader compris. Aucune source ne donne de VIT minimale pour ouvrir : l'écran le dit. La défense et la World Arena n'ont pas ce réglage.
-- En attaque, un monstre de la défense garde ses runes : il passe après les autres, et ses seuils ratés sont affichés (`fixedGaps`).
+- En attaque, un monstre de la défense garde ses runes : il passe après les autres, et le verdict compte ses seuils ratés (`options.kept`).
 - Aucun taux de victoire : aucune source libre n'en publie.
 
 ## Arène dimensionnelle

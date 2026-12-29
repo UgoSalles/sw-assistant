@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { banAdvice, type Piece } from '../src/engine/coach';
-import { asTeam, fighters, fillAll, findLinks, fixedGaps, followSpeeds, masterIndex, propose, rankFilled, topSpeed } from '../src/engine/pvp';
+import { asTeam, fighters, fillAll, findLinks, followSpeeds, masterIndex, propose, rankFilled, topSpeed } from '../src/engine/pvp';
 import { optimizeTeam } from '../src/engine/optimizer';
 import { teamTargets } from '../src/engine/targets';
+import { checkTeam } from '../src/engine/verdict';
 import { BUILDS, LINKS, TEMPLATES } from '../src/gamedata/arena';
 import { battlesLeft, dimensionSeason, KNOWN } from '../src/gamedata/dimension-arena';
 import { GLOSSARY } from '../src/gamedata/glossary';
@@ -79,8 +80,8 @@ it('en attaque, évite un monstre de la défense et dit ce qui bloque sinon', as
   const few = { ...account, units: account.units.slice(0, 4) };
   const filled = fill(few);
   expect(filled.units).toContain(3);
-  expect(fixedGaps(filled, few, new Set([3])).map((g) => g.stat)).toContain('cr');
-  expect(fixedGaps(filled, few, new Set())).toEqual([]);
+  const check = checkTeam(teamTargets(filled.team, few, lookup, kits)!, few.runes, { locked: new Set(few.runes.filter((r) => r.unit === 3).map((r) => r.id)), kept: new Set([3]), maxChanges: null });
+  expect(check.gaps.filter((g) => g.unit === 3).map((g) => g.stat)).toContain('cr');
 });
 
 it('règle l’équipe sur la meilleure VIT possible de celle qui ouvre, pas sur celle d’aujourd’hui', async () => {
