@@ -20,6 +20,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: node scripts/update-news.mjs
+      # Un site en panne ne bloque pas le reste : le fichier précédent est gardé, et l'écran prévient au bout de cinq jours.
+      - run: node scripts/update-events.mjs || echo "::warning::Événements non relevés."
       # Monstres et compétences : le lundi seulement, une requête par seconde au plus.
       - run: if [ "$(date +%u)" = 1 ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then npm run gamedata; fi
       - run: npm ci && npm test
