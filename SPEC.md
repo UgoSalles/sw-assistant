@@ -89,6 +89,16 @@ Import, Inferath, World Arena, Cairos et conseils en ligne, essayés avec un vra
 - L'accueil signale les donjons dont tous les guides datent d'avant le dernier équilibrage.
 - Pas automatique : trouver et vérifier de nouvelles équipes, lire le contenu d'un équilibrage. Aucun site d'équipes n'offre d'accès libre ; il faut un relevé à la main.
 
+## Événements
+
+- `scripts/update-events.mjs`, chaque jour : annonces officielles en français (titre, dates, lien), puis Spokland pour les donjons du week-end. `public/data/events.json` garde la date du dernier contrôle, réécrite au moins tous les trois jours ; l'écran prévient après cinq jours sans nouvelle.
+- Jusqu'à trois dates : missions, récupération, utilisation des vélins. Une date sans fuseau écrit n'est jamais devinée : l'annonce va dans « Ce qui peut manquer ici ».
+- « Heure de chaque serveur » : affichée ainsi. L'événement ne disparaît que quand la date est passée sur tous les serveurs.
+- Spokland n'écrit pas toujours le fuseau : une fin à 23:59 est à l'heure du serveur, à 06:59 à l'heure de Californie (comparé aux mêmes annonces officielles le 2026-12-29). Autre heure : jour seulement.
+- Écrits à la main dans `src/gamedata/events.ts` : gestes conseillés (`GUIDE`) et dates cachées dans les notes de version (`BY_HAND`). Un nouvel événement sans fiche a un conseil général.
+- Calculés : Temple du Chaos (premier dimanche au samedi, Com2uS v9.4.1), Tribunal d'ascension (le 15, heure pas publiée).
+- Création de la rune ancienne : date donnée par la presse coréenne, sans heure. L'annonce officielle la remplacera dès qu'elle sera relevée.
+
 ## Appli Mac
 
 - `mac/app/main.swift` : une fenêtre sur le site en ligne, plus les boutons de mise à jour et de mesure, qui lancent `maj.sh`. À la fin, l'export est importé tout seul par `window.importAccount`.

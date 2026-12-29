@@ -17,8 +17,10 @@ export const Monsters = ({ account, bestiary }: { account: Account; bestiary: Be
   const rows = useMemo(() => {
     const runes = new Map<number, number>();
     for (const r of account.runes) if (r.unit) runes.set(r.unit, (runes.get(r.unit) ?? 0) + 1);
+    const arena = new Map<number, number>();
+    for (const r of account.worldArena.runes) arena.set(r.unit, (arena.get(r.unit) ?? 0) + 1);
     return account.units
-      .map((unit) => ({ unit, monster: bestiary(unit.master), runes: runes.get(unit.id) ?? 0 }))
+      .map((unit) => ({ unit, monster: bestiary(unit.master), runes: runes.get(unit.id) ?? 0, arena: arena.get(unit.id) ?? 0 }))
       .sort((a, b) => b.unit.stars - a.unit.stars || b.unit.level - a.unit.level || b.runes - a.runes || a.monster.name.localeCompare(b.monster.name));
   }, [account, bestiary]);
 
@@ -56,12 +58,13 @@ export const Monsters = ({ account, bestiary }: { account: Account; bestiary: Be
           <section key={e ?? 'autre'}>
             <h2 className="element"><i className={`dot ${e ?? ''}`} aria-hidden="true" />{e ? ELEMENT_LABELS[e] : 'Inconnus'} <small>{group.length}</small></h2>
             <ul className="grid">
-              {group.map(({ unit, monster, runes }) => (
+              {group.map(({ unit, monster, runes, arena }) => (
                 <li key={unit.id}>
-                  <button type="button" onClick={() => setOpen(unit.id)} aria-label={`${monster.name}, ${unit.stars} étoiles, niveau ${unit.level}, ${runes} runes${unit.stored ? ', au stockage' : ''}`}>
+                  <button type="button" onClick={() => setOpen(unit.id)} aria-label={`${monster.name}, ${unit.stars} étoiles, niveau ${unit.level}, ${runes} runes${arena ? `, ${arena} en World Arena` : ''}${unit.stored ? ', au stockage' : ''}`}>
                     <Portrait monster={monster} unit={unit} />
                     <span className="label">{monster.name}</span>
-                    <span className={runes === 6 ? 'pips full' : 'pips'} aria-hidden="true">{runes > 0 ? `${runes}/6 runes` : 'sans rune'}</span>
+                    <span className={runes === 6 ? 'pips full' : 'pips'} aria-hidden="true">{runes > 0 ? `${runes}/6 runes` : arena > 0 ? '' : 'sans rune'}</span>
+                    {arena > 0 && <span className="pips arena" aria-hidden="true">World Arena {arena}/6</span>}
                   </button>
                 </li>
               ))}

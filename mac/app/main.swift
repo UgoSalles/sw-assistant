@@ -142,6 +142,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKU
     }
   }
 
+  /// Les combats mesurés vont dans l'appli, une ligne par combat. Une ligne déjà connue n'est pas ajoutée deux fois.
+  private func importBattles() {
+    let file = URL(fileURLWithPath: files).appendingPathComponent("combats.jsonl")
+    guard !files.isEmpty, let text = try? String(contentsOf: file, encoding: .utf8), !text.isEmpty else { return }
+    web.callAsyncJavaScript("return await window.importBattles(text)", arguments: ["text": text], in: nil, in: .page) { result in
+      if case .success(let added) = result, let count = added as? Int, count > 0 { self.say("\(count) combats ajoutés.") }
+    }
+  }
+
+  /// Ugo met son compte à jour à chaque lancement : on le propose d'emblée, sans rien lancer sans lui.
+  private func offerUpdate() {
+    let box = NSAlert()
+    box.messageText = "Mettre ton compte à jour ?"
+    box.informativeText = "Le jeu va s'ouvrir. L'assistant verra ce que tu as changé et refera ses conseils."
+    box.addButton(withTitle: "Mettre à jour")
+    box.addButton(withTitle: "Plus tard")
+    box.beginSheetModal(for: window) { if $0 == .alertFirstButtonReturn { self.start([]) } }
+  }
+
   private func finish(_ status: Int32) {
     job = nil
     input = nil
@@ -149,6 +168,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKU
     updateItem.isEnabled = true
     battleItem.isEnabled = true
     battleItem.label = "Mesurer mes combats"
+    if received { importBattles() }
     if quitting { return NSApp.reply(toApplicationShouldTerminate: true) }
     if status != 0 { alert(lastLine) } else if received { say("Compte mis à jour. Réseau rétabli.") }
   }
@@ -181,9 +201,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKU
     alert("Je n'arrive pas à ouvrir l'assistant. Vérifie ta connexion, puis choisis Présentation > Recharger.")
   }
 
-  /// « --maj » lance la mise à jour dès l'ouverture (utilisé par le test automatique).
+  /// À l'ouverture : propose la mise à jour. « --maj » la lance directement (test automatique).
   func webView(_ view: WKWebView, didFinish navigation: WKNavigation!) {
-    if CommandLine.arguments.contains("--maj"), !started { started = true; start([]) }
+    if started { return }
+    started = true
+    if CommandLine.arguments.contains("--maj") { start([]) } else { offerUpdate() }
   }
 
   @objc private func reload() { web.load(URLRequest(url: home)) }

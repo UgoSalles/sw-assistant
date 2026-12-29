@@ -34,7 +34,10 @@ export const MonsterSheet = ({ unit, account, bestiary, close }: { unit: Unit; a
   const monster = bestiary(unit.master);
   const locked = useLiveQuery(readLocks)?.some((l) => l.unit === unit.id) ?? false;
   const inArena = new Set([...account.worldArena.runes, ...account.worldArena.artifacts].filter((x) => x.unit === unit.id).map((x) => x.id));
-  const [arena, setArena] = useState(false);
+  const normal = account.runes.some((r) => r.unit === unit.id) || account.artifacts.some((a) => a.unit === unit.id);
+  // Un équipement n'est affiché que s'il existe.
+  const [arena, setArena] = useState(!normal && inArena.size > 0);
+  const equipped = normal || inArena.size > 0;
   const wears = (item: { id: number; unit: number | null }) => (arena ? inArena.has(item.id) : item.unit === unit.id);
   const runes = account.runes.filter(wears).sort((a, b) => a.slot - b.slot);
   const artifacts = account.artifacts.filter(wears);
@@ -55,7 +58,9 @@ export const MonsterSheet = ({ unit, account, bestiary, close }: { unit: Unit; a
           {monster.element && <><i className={`dot ${monster.element}`} aria-hidden="true" /> {ELEMENT_LABELS[monster.element]} · </>}{unit.stars}★ niveau {unit.level}{unit.stored && ' · au stockage'}
         </p>
       </header>
-      {inArena.size > 0 && (
+      {inArena.size > 0 && !normal && <p className="notice">Équipé seulement pour la <b>World Arena</b>.</p>}
+      {!equipped && <p className="notice">Aucune rune ni artéfact posé.</p>}
+      {inArena.size > 0 && normal && (
         <div className="segments" role="group" aria-label="Équipement affiché">
           <button type="button" aria-pressed={!arena} onClick={() => setArena(false)}>Équipement normal</button>
           <button type="button" aria-pressed={arena} onClick={() => setArena(true)}>World Arena</button>

@@ -15,7 +15,7 @@
 - Contenus et équipes publiées : format `src/gamedata/content.ts` et `teams.ts`, fiches dans `pve.ts`, `cairos.ts`, `inferath.ts`, `arena.ts`. Choix de l'équipe conseillée : `src/engine/plan.ts`, verdict avec ses vraies runes : `verdict.ts`. Écran commun : `src/ui/TeamBuilder.tsx`. PvP : `src/engine/pvp.ts`, `coach.ts`, écrans `Pvp.tsx`, `Arena.tsx`, `ArenaTeams.tsx`, `DimensionArena.tsx`. Conseils : `src/engine/advice.ts`.
 - Règles de runes (choix d'ugo) : la World Arena a son équipement à part ; les runes de la défense d'arène ne sont jamais proposées ailleurs (`state.ts`) ; partage permis entre contenus PvE. Pas de bouton « C'est fait » : l'export suivant dit ce qu'il a posé.
 - Noms français du jeu : Tribunal d'ascension, Challenge d'ascension, Passage des dimensions, Rift des mondes, Temple du Chaos, Arène dimensionnelle.
-- `.github/workflows/data.yml` : relève chaque jour les notes officielles, le lundi les monstres.
+- `.github/workflows/data.yml` : relève chaque jour les notes officielles et les événements (`public/data/events.json`), le lundi les monstres.
 - `mac/plugin` : source du plugin. `mac/sw-assistant-sync.js` est généré par `npm run build:plugin`, à valider avec sa source.
 - `mac/app` : appli Mac et `maj.sh`, qui doit marcher avec le bash 3.2 de macOS. `mac/construire.sh` la construit.
 - `.github/workflows/mac.yml` : construit et ouvre l'appli sur un Mac de GitHub, avec de faux outils.
