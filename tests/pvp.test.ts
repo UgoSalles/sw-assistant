@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { banAdvice, type Piece } from '../src/engine/coach';
-import { asTeam, fighters, fillAll, findLinks, fixedGaps, followSpeeds, masterIndex, propose, rankFilled } from '../src/engine/pvp';
+import { asTeam, fighters, fillAll, findLinks, followSpeeds, masterIndex, propose, rankFilled, topSpeed } from '../src/engine/pvp';
+import { optimizeTeam } from '../src/engine/optimizer';
 import { teamTargets } from '../src/engine/targets';
+import { checkTeam } from '../src/engine/verdict';
 import { BUILDS, LINKS, TEMPLATES } from '../src/gamedata/arena';
 import { battlesLeft, dimensionSeason, KNOWN } from '../src/gamedata/dimension-arena';
 import { GLOSSARY } from '../src/gamedata/glossary';
@@ -78,8 +80,37 @@ it('en attaque, évite un monstre de la défense et dit ce qui bloque sinon', as
   const few = { ...account, units: account.units.slice(0, 4) };
   const filled = fill(few);
   expect(filled.units).toContain(3);
-  expect(fixedGaps(filled, few, new Set([3])).map((g) => g.stat)).toContain('cr');
-  expect(fixedGaps(filled, few, new Set())).toEqual([]);
+  const check = checkTeam(teamTargets(filled.team, few, lookup, kits)!, few.runes, { locked: new Set(few.runes.filter((r) => r.unit === 3).map((r) => r.id)), kept: new Set([3]), maxChanges: null });
+  expect(check.gaps.filter((g) => g.unit === 3).map((g) => g.stat)).toContain('cr');
+});
+
+it('règle l’équipe sur la meilleure VIT possible de celle qui ouvre, pas sur celle d’aujourd’hui', async () => {
+  const { lookup, kits, book, index } = await load();
+  const names = ['Tiana/Wind', 'Galleon/Water', 'Zaiross/Fire', 'Lushen/Wind', 'Clara/Fire'];
+  const base = accountOf(names.map((n) => index.get(n)!));
+  const swift = (unit: number | null, from: number, spd: number): Rune[] => [1, 2, 3, 4, 5, 6].map((slot) => ({ id: from + slot, slot, unit, set: slot > 4 ? 4 : 3, grade: 6, quality: 5, level: 15, main: slot === 2 ? [8, 42] : [4, 63], innate: null, subs: slot === 2 ? [[2, 5]] : [[8, spd, 0, 3]] }));
+  // Tiana presque nue, un Swift libre à +137, un autre plus rapide sur Clara, en défense.
+  const account: Account = { ...base, defense: [5], runes: [...base.runes.filter((r) => r.unit !== 1 && r.unit !== 5), ...swift(null, 100, 16), ...swift(5, 200, 25)] };
+  const tiana = account.units[0]!;
+  const fill = (kept: Set<number>) => fillAll('attack', account, fighters(account, lookup, kits, book, []), lookup, kits, index, kept).find((f) => f.template.id === 'attack-galleon')!;
+  const filled = fill(new Set([5]));
+  expect(filled.opener).toEqual({ name: 'Tiana', now: 100, best: 262 });
+  expect(filled.team.members[0]!.needs).toEqual([expect.objectContaining({ stat: 'spd', min: 262, max: 265 })]);
+  const [first] = optimizeTeam(teamTargets(filled.team, account, lookup, kits)!, account.runes, { locked: new Set(account.runes.filter((r) => r.unit === 5).map((r) => r.id)), maxChanges: null });
+  expect(first!.stats.total.spd).toBe(262);
+  // Verrouillée, elle garde ses runes : rien à régler sur une Tiana nue.
+  expect(fill(new Set([1, 5])).opener).toBeNull();
+  // Sets impossibles : null, et sans set demandé le bonus Swift compte quand même.
+  expect(topSpeed(tiana, account.runes, [13])).toBeNull();
+  expect(topSpeed(tiana, swift(null, 100, 16), [])).toBe(262);
+});
+
+it('défense et World Arena : aucun plafond calé sur une VIT d’aujourd’hui', async () => {
+  const { lookup, kits, book, index } = await load();
+  const names = ['Garo/Fire', 'Clara/Fire', 'Vigor/Water', 'Triana/Wind', 'Leo/Wind'];
+  const account = accountOf(names.map((n) => index.get(n)!));
+  const teams = [...fillAll('defense', account, fighters(account, lookup, kits, book, []), lookup, kits, index).map((f) => f.team), asTeam([1, 2, 3, 4, 5], account, lookup, 'x')];
+  for (const t of teams) expect(t.members.flatMap((m) => m.needs ?? []).filter((n) => n.stat === 'spd'), t.title).toEqual([]);
 });
 
 it('World Arena : part des favoris, sans monstres qui se gênent', async () => {

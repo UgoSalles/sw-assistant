@@ -3,7 +3,8 @@ import type { Kits, Role } from '../gamedata/kits';
 import type { Bestiary, Monster } from '../gamedata/monsters';
 import type { SkillBook } from '../gamedata/skills';
 import { findMember, grown, growth, type Member, type Need, type Source, type Team } from '../gamedata/teams';
-import type { Account, Unit } from '../import/account';
+import { EFFECTS, SETS } from '../gamedata/runes';
+import type { Account, Rune, Unit } from '../import/account';
 import { synergies, type Piece, type Reason } from './coach';
 import { runeEfficiency, buildStats } from './stats';
 
@@ -167,6 +168,35 @@ export const followSpeeds = (opener: number, boost: number, count: number): numb
   });
 };
 
+const runeSpeed = (rune: Rune) =>
+  [rune.main, ...(rune.innate ? [rune.innate] : []), ...rune.subs].reduce((n, [code, value, , grind]) => n + (EFFECTS[code]?.stat === 'spd' ? value + (grind ?? 0) : 0), 0);
+
+/** Meilleure VIT de fiche possible avec ces runes et ces sets (résultat exact), ou null si les sets sont impossibles. */
+export const topSpeed = (unit: Unit, runes: Rune[], sets: number[]): number | null => {
+  const need = new Map<number, number>();
+  for (const set of sets) need.set(set, (need.get(set) ?? 0) + SETS[set]!.size);
+  // Un set de VIT compte même s'il n'est pas demandé.
+  const fast = Object.entries(SETS).filter(([, s]) => s.bonus?.stat === 'spd').map(([id]) => Number(id));
+  const watched = [...new Set([...need.keys(), ...fast])];
+  /** Pour chaque nombre de runes par set suivi, la plus grande somme de VIT. */
+  let states = new Map<string, { counts: number[]; spd: number }>([['', { counts: watched.map(() => 0), spd: 0 }]]);
+  for (const slot of [1, 2, 3, 4, 5, 6]) {
+    const best = new Map<number, number>();
+    for (const r of runes) if (r.slot === slot && SETS[r.set]) { const k = watched.indexOf(r.set); best.set(k, Math.max(best.get(k) ?? 0, runeSpeed(r))); }
+    const next: typeof states = new Map();
+    for (const { counts, spd } of states.values()) for (const [k, gain] of best) {
+      const now = counts.map((c, i) => (i === k ? c + 1 : c));
+      if ((next.get(now.join())?.spd ?? -1) < spd + gain) next.set(now.join(), { counts: now, spd: spd + gain });
+    }
+    states = next;
+  }
+  const totals = [...states.values()].filter(({ counts }) => [...need].every(([set, n]) => counts[watched.indexOf(set)]! >= n)).map(({ counts, spd }) => {
+    const rate = fast.reduce((n, set) => n + Math.floor(counts[watched.indexOf(set)]! / SETS[set]!.size) * SETS[set]!.bonus!.value, 0);
+    return unit.base.spd + Math.ceil((unit.base.spd * rate) / 100) + spd;
+  });
+  return totals.length ? Math.max(...totals) : null;
+};
+
 /** Bonus de VIT en arène : totem au maximum (15 %) et leader, si le bonus touche ce monstre. */
 const arenaBonus = (monster: Monster, lead: ReturnType<Kits['leader']>) =>
   0.15 + (lead?.[0] === 'Attack Speed' && (['Arena', 'General'].includes(lead[2]) || (lead[2] === 'Element' && lead[3] === monster.element)) ? lead[1] / 100 : 0);
@@ -178,13 +208,15 @@ export interface Filled {
   units: (number | null)[];
   missing: string[];
   growing: string[];
+  /** Celui qui ouvre : sa VIT d'aujourd'hui et la meilleure possible avec les runes libres. */
+  opener: { name: string; now: number; best: number } | null;
 }
 
 /** Marge laissée au monstre qui ouvre : au-delà, les minimums de ses alliés ne seraient plus bons. */
 const SLACK = 3;
 
-/** Remplit une équipe publiée avec ses monstres : le premier choix prêt, puis les remplaçants cités par la source. */
-export const fillTemplate = (template: Template, account: Account, all: Fighter[], bestiary: Bestiary, kits: Kits, index: Map<string, number>): Filled => {
+/** Remplit une équipe publiée avec ses monstres : le premier choix prêt, puis les remplaçants cités par la source. « kept » : monstres qui gardent leurs runes. */
+export const fillTemplate = (template: Template, account: Account, all: Fighter[], bestiary: Bestiary, kits: Kits, index: Map<string, number>, kept: ReadonlySet<number> = new Set()): Filled => {
   const taken = new Set<string>();
   const key = (unit: Unit) => { const m = bestiary(grown(unit.master, bestiary)); return `${m.name}/${m.element}`; };
   const ready = (unit: Unit) => growth(unit, bestiary).length === 0;
@@ -209,8 +241,13 @@ export const fillTemplate = (template: Template, account: Account, all: Fighter[
 
   const openerAt = template.slots.findIndex((s) => s.boost);
   const opener = units[openerAt];
-  const known = opener && account.runes.some((r) => r.unit === opener.id);
-  const openSpd = known ? buildStats(opener.base, account.runes.filter((r) => r.unit === opener.id), account.artifacts.filter((a) => a.unit === opener.id)).total.spd : 0;
+  // Le guide demande son set le plus rapide : la base est la meilleure VIT possible, pas celle d'aujourd'hui.
+  const free = account.runes.filter((r) => r.unit === null || !kept.has(r.unit));
+  const nowSpd = opener ? buildStats(opener.base, account.runes.filter((r) => r.unit === opener.id), account.artifacts.filter((a) => a.unit === opener.id)).total.spd : 0;
+  const asked = opener && !kept.has(opener.id) ? topSpeed(opener, free, template.slots[openerAt]!.sets ?? []) ?? topSpeed(opener, free, []) ?? 0 : 0;
+  const openSpd = Math.max(nowSpd, asked);
+  const known = opener && openSpd > opener.base.spd;
+  const stays = nowSpd > asked;
   const bonus = (unit: Unit) => Math.floor(unit.base.spd * arenaBonus(bestiary(grown(unit.master, bestiary)), lead));
   const followers = template.slots.filter((s) => s.follows).length;
   const speeds = known ? followSpeeds(openSpd + SLACK + bonus(opener), template.slots[openerAt]!.boost!, followers) : [];
@@ -221,7 +258,7 @@ export const fillTemplate = (template: Template, account: Account, all: Fighter[
     const [name, element] = slot.who[0] ?? ['Un attaquant', 'Fire'];
     const m = unit ? bestiary(grown(unit.master, bestiary)) : null;
     const needs: Need[] = [...(slot.needs ?? [])];
-    if (i === openerAt && known) needs.push({ stat: 'spd', min: openSpd, max: openSpd + SLACK, why: 'sa VIT d’aujourd’hui : les autres sont réglés sur elle' });
+    if (i === openerAt && known) needs.push({ stat: 'spd', min: openSpd, max: openSpd + SLACK, why: `${stays ? 'sa VIT d’aujourd’hui' : 'la meilleure possible avec tes runes'} : les autres sont réglés dessus` });
     if (slot.follows) {
       const wanted = speeds[rank];
       rank += 1;
@@ -232,30 +269,22 @@ export const fillTemplate = (template: Template, account: Account, all: Fighter[
     }
     return {
       name: m?.name ?? name, element: m?.element ?? element, master: unit?.master ?? index.get(`${name}/${element}`) ?? 0, goal: slot.goal,
-      ...(slot.sets && { sets: slot.sets }), ...(needs.length && { needs }),
+      // Une VIT actuelle meilleure que celle des sets du guide : il garde ses sets.
+      ...(slot.sets && !(i === openerAt && stays) && { sets: slot.sets }), ...(needs.length && { needs }),
     };
   });
   return {
     template,
     team: { id: template.id, title: template.title, members, source: template.source, ...(template.ordered && { ordered: true }), ...(template.leader !== undefined && { leader: template.leader }) },
+    opener: known ? { name: bestiary(grown(opener.master, bestiary)).name, now: nowSpd, best: openSpd } : null,
     units: units.map((u) => u?.id ?? null),
     missing: template.slots.flatMap((s, i) => (units[i] ? [] : [s.who.map((w) => w[0]).join(' ou ') || 'un attaquant'])),
     growing: units.flatMap((u) => (u && !ready(u) ? [bestiary(grown(u.master, bestiary)).name] : [])),
   };
 };
 
-export interface Fixed { unit: number; name: string; stat: Need['stat']; got: number; min?: number; max?: number }
-/** Seuils ratés par un monstre qui garde ses runes (défense d'arène ou verrou) : le calcul ne peut pas les corriger. */
-export const fixedGaps = (filled: Filled, account: Account, kept: Set<number>): Fixed[] =>
-  filled.team.members.flatMap((m, i) => {
-    const unit = account.units.find((u) => u.id === filled.units[i]);
-    if (!unit || !kept.has(unit.id)) return [];
-    const { total } = buildStats(unit.base, account.runes.filter((r) => r.unit === unit.id), account.artifacts.filter((a) => a.unit === unit.id));
-    return (m.needs ?? []).flatMap(({ stat, min, max }) => (total[stat] < (min ?? 0) || total[stat] > (max ?? Infinity) ? [{ unit: unit.id, name: m.name, stat, got: total[stat], ...(min && { min }), ...(max && { max }) }] : []));
-  });
-
-export const fillAll = (side: Template['side'], account: Account, all: Fighter[], bestiary: Bestiary, kits: Kits, index: Map<string, number>) =>
-  TEMPLATES.filter((t) => t.side === side).map((t) => fillTemplate(t, account, all, bestiary, kits, index));
+export const fillAll = (side: Template['side'], account: Account, all: Fighter[], bestiary: Bestiary, kits: Kits, index: Map<string, number>, kept?: ReadonlySet<number>) =>
+  TEMPLATES.filter((t) => t.side === side).map((t) => fillTemplate(t, account, all, bestiary, kits, index, kept));
 
 const RISK = { ok: 0, near: 1, no: 3 };
 /** Jouable d'abord, puis verdict des runes, puis l'ordre de la liste (préférence du guide). */

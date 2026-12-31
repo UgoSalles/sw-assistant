@@ -1,12 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
-import { fillAll, fixedGaps, rankFilled, type Fighter, type Filled } from '../engine/pvp';
+import { fillAll, rankFilled, type Fighter, type Filled } from '../engine/pvp';
 import { reservedRunes } from '../engine/state';
 import { isStrict, speedBonus, teamTargets } from '../engine/targets';
 import type { Check } from '../engine/verdict';
 import type { Kits } from '../gamedata/kits';
 import type { Bestiary } from '../gamedata/monsters';
-import { STAT_LABELS } from '../gamedata/runes';
 import type { Account } from '../import/account';
 import { readLocks } from '../storage/db';
 import type { Answer, Job } from '../worker/optimizer.worker';
@@ -21,10 +20,10 @@ export const ArenaTeams = ({ side, account, bestiary, kits, fighters, index }: {
   const [picked, setPicked] = useState<string | null>(null);
   const [levels, setLevels] = useState<Record<string, Check['level']>>({});
   const locks = useLiveQuery(readLocks);
-  const base = useMemo(() => fillAll(side, account, fighters, bestiary, kits, index), [side, account, fighters, bestiary, kits, index]);
-  const todo = useMemo(() => base.filter((f) => !f.missing.length && !f.growing.length && isStrict(f.team)), [base]);
   // Ces monstres gardent leurs runes : verrous, et défense quand on attaque.
   const kept = useMemo(() => new Set([...(locks ?? []).map((l) => l.unit), ...(side === 'attack' ? account.defense ?? [] : [])]), [locks, side, account]);
+  const base = useMemo(() => fillAll(side, account, fighters, bestiary, kits, index, kept), [side, account, fighters, bestiary, kits, index, kept]);
+  const todo = useMemo(() => base.filter((f) => !f.missing.length && !f.growing.length && isStrict(f.team)), [base]);
   const waiting = todo.some((f) => !levels[f.team.id]);
 
   // Verdict de chaque équipe complète avec ses vraies runes, en arrière-plan.
@@ -34,13 +33,13 @@ export const ArenaTeams = ({ side, account, bestiary, kits, fighters, index }: {
     const teams = todo.map(({ team }) => {
       const targets = teamTargets(team, account, bestiary, kits)!;
       const leader = team.leader === undefined ? null : targets[team.leader]!.unit;
-      return { targets: targets.filter((t) => !kept.has(t.unit.id)), options: { locked, maxChanges: null, ...(team.ordered && { turnOrder: speedBonus(leader, kits, ['Arena', 'General']) }) } };
+      return { targets, options: { locked, kept, maxChanges: null, ...(team.ordered && { turnOrder: speedBonus(leader, kits, ['Arena', 'General']) }) } };
     });
     const w = new Worker(new URL('../worker/optimizer.worker.ts', import.meta.url), { type: 'module' });
     w.onmessage = ({ data }: MessageEvent<Answer>) => {
       // Sans verdict, les équipes restent affichées dans l'ordre du guide.
       if ('error' in data) { setLevels((all) => ({ ...Object.fromEntries(todo.map((f) => [f.team.id, 'near' as const])), ...all })); return w.terminate(); }
-      setLevels((all) => ({ ...all, [todo[data.index]!.team.id]: fixedGaps(todo[data.index]!, account, kept).length ? 'no' : data.check.level }));
+      setLevels((all) => ({ ...all, [todo[data.index]!.team.id]: data.check.level }));
       if (data.last) w.terminate();
     };
     w.postMessage({ teams, runes: account.runes } satisfies Job);
@@ -51,7 +50,6 @@ export const ArenaTeams = ({ side, account, bestiary, kits, fighters, index }: {
   const shown = list.find((f) => f.team.id === picked) ?? list[0]!;
   const { template, team } = shown;
   const now = (account.defense ?? []).flatMap((id) => account.units.find((u) => u.id === id) ?? []);
-  const stuck = fixedGaps(shown, account, kept);
   const face = (f: Filled, i: number) => bestiary(f.team.members[i]!.master);
   const same = side === 'defense' && now.length > 0 && shown.units.every((id) => id !== null && account.defense?.includes(id));
 
@@ -88,12 +86,13 @@ export const ArenaTeams = ({ side, account, bestiary, kits, fighters, index }: {
           </div>
           {shown.growing.length > 0 && <p className="notice warn">À monter d’abord : {shown.growing.join(', ')}.</p>}
           {shown.missing.length > 0 && <p className="notice warn">Il te manque : {shown.missing.join(' ; ')}. Choisis un remplaçant ci-dessous.</p>}
-          {stuck.length > 0 && (
-            <div className="notice"><b className="bad">Pas reproductible telle quelle.</b> Ces monstres gardent leurs runes (défense ou verrou) : choisis un remplaçant, ou une autre équipe.
-              <ul className="lines">{stuck.map((g) => <li key={`${g.unit}${g.stat}`}>{g.name} : {STAT_LABELS[g.stat]} {g.got}, il faut {g.min && g.max ? `${g.min} à ${g.max}` : g.max ? `${g.max} au plus` : `${g.min} au moins`}.</li>)}</ul>
-            </div>
+          {shown.opener && (
+            <p className="notice">
+              <b>{shown.opener.name} ouvre : VIT {shown.opener.best}</b>{shown.opener.best > shown.opener.now ? `, la meilleure possible avec tes runes (aujourd’hui ${shown.opener.now}).` : ', déjà sa meilleure VIT.'}
+              {' '}Aucune source ne donne de VIT minimale pour ouvrir : il faut être plus rapide que toute la défense d’en face. Si elle te devance, change de cible.
+            </p>
           )}
-          <TeamBuilder key={`${side}${team.id}`} account={account} bestiary={bestiary} team={team} mode={side === 'defense' ? 'defense' : 'shared'} />
+          <TeamBuilder key={`${side}${team.id}${shown.opener?.best}`} account={account} bestiary={bestiary} team={team} mode={side === 'defense' ? 'defense' : 'shared'} />
         </>
       )}
       {list.length > 1 && (
